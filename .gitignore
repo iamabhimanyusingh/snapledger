@@ -20,3 +20,6 @@ venv/
 # OS / Editor
 .DS_Store
 Thumbs.db
+
+# Vs code
+.vscode/
