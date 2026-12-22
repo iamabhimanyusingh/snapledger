@@ -1,11 +1,12 @@
-from app.models.expense import Expense, ExpenseSource
 from app.models.invoice import Invoice, InvoiceStatus
+from app.models.transaction import Transaction, TransactionSource, TransactionType
 from app.models.user import User
 
 __all__ = [
     "User",
-    "Expense",
-    "ExpenseSource",
+    "Transaction",
+    "TransactionType",
+    "TransactionSource",
     "Invoice",
     "InvoiceStatus",
 ]

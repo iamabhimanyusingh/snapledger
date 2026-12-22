@@ -1,0 +1,22 @@
+export const API_CONFIG = {
+  baseUrl: process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000",
+  demoUserId: process.env.NEXT_PUBLIC_DEMO_USER_ID || "",
+  defaultPageSize: 8,
+  maxPageSize: 200,
+  searchDebounceMs: 300,
+} as const;
+
+export const API_ENDPOINTS = {
+  transactions: "/api/v1/transactions/",
+  transactionById: (id: string) => `/api/v1/transactions/${id}`,
+} as const;
+
+export const API_ERRORS = {
+  networkError:
+    "Unable to reach the server. Please check that the API is running.",
+  unexpectedError: "Something went wrong. Please try again.",
+  invalidResponse: "Received an unexpected response format from the server.",
+  loadTransactionsFailed: "Failed to load transactions.",
+  saveTransactionFailed: "Failed to save transaction.",
+  deleteTransactionFailed: "Failed to delete transaction.",
+} as const;

@@ -1,0 +1,105 @@
+import { API_CONFIG, API_ERRORS } from "@/lib/constants/api";
+
+export class ApiError extends Error {
+  status: number;
+  details: unknown;
+
+  constructor(message: string, status: number, details?: unknown) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.details = details;
+  }
+}
+
+export type QueryParamValue = string | number | boolean | null | undefined;
+
+export interface ApiRequestOptions extends Omit<RequestInit, "body"> {
+  params?: Record<string, QueryParamValue>;
+  body?: unknown;
+}
+
+function buildUrl(
+  path: string,
+  params?: Record<string, QueryParamValue>,
+): string {
+  const base = API_CONFIG.baseUrl.replace(/\/+$/, "");
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  const url = new URL(`${base}${normalizedPath}`);
+
+  if (params) {
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== null && value !== "") {
+        url.searchParams.set(key, String(value));
+      }
+    }
+  }
+
+  return url.toString();
+}
+
+function extractErrorMessage(payload: unknown, fallback: string): string {
+  if (typeof payload === "string" && payload.trim()) {
+    return payload;
+  }
+  if (payload && typeof payload === "object") {
+    const record = payload as Record<string, unknown>;
+    if (typeof record.detail === "string") {
+      return record.detail;
+    }
+    if (Array.isArray(record.detail) && record.detail.length > 0) {
+      const first = record.detail[0] as Record<string, unknown> | undefined;
+      if (first && typeof first.msg === "string") {
+        return first.msg;
+      }
+    }
+    if (typeof record.message === "string") {
+      return record.message;
+    }
+  }
+  return fallback;
+}
+
+export async function apiFetch<T>(
+  path: string,
+  options: ApiRequestOptions = {},
+): Promise<T> {
+  const { params, body, headers, ...rest } = options;
+  const url = buildUrl(path, params);
+
+  const requestHeaders = new Headers(headers);
+  if (body !== undefined && !requestHeaders.has("Content-Type")) {
+    requestHeaders.set("Content-Type", "application/json");
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      ...rest,
+      headers: requestHeaders,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new ApiError(API_ERRORS.networkError, 0);
+  }
+
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
+  const contentType = response.headers.get("content-type") || "";
+  const isJson = contentType.includes("application/json");
+  const payload = isJson
+    ? await response.json().catch(() => null)
+    : await response.text().catch(() => null);
+
+  if (!response.ok) {
+    throw new ApiError(
+      extractErrorMessage(payload, API_ERRORS.unexpectedError),
+      response.status,
+      payload,
+    );
+  }
+
+  return payload as T;
+}
