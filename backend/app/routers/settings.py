@@ -1,7 +1,8 @@
+import base64
 from datetime import date
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy import func
 from sqlmodel import Session, select
 
@@ -12,6 +13,9 @@ from app.models.user import User
 from app.schemas.settings import SettingsRead, SettingsUpdate
 
 router = APIRouter(prefix="/settings", tags=["settings"])
+
+MAX_AVATAR_BYTES = 2 * 1024 * 1024  # 2 MB
+ALLOWED_AVATAR_TYPES = {"image/png", "image/jpeg", "image/webp"}
 
 
 def _get_current_month_spend(user_id, session: Session) -> Decimal:
@@ -27,19 +31,24 @@ def _get_current_month_spend(user_id, session: Session) -> Decimal:
     return Decimal(str(value)).quantize(Decimal("0.01"))
 
 
+def _to_settings_read(user: User, session: Session) -> SettingsRead:
+    return SettingsRead(
+        id=user.id,
+        name=user.full_name,
+        email=user.email,
+        avatar_url=user.avatar_url,
+        default_currency=user.default_currency,
+        monthly_budget=user.monthly_budget,
+        current_month_spend=_get_current_month_spend(user.id, session),
+    )
+
+
 @router.get("/", response_model=SettingsRead)
 def get_settings(
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    return SettingsRead(
-        id=current_user.id,
-        name=current_user.full_name,
-        email=current_user.email,
-        default_currency=current_user.default_currency,
-        monthly_budget=current_user.monthly_budget,
-        current_month_spend=_get_current_month_spend(current_user.id, session),
-    )
+    return _to_settings_read(current_user, session)
 
 
 @router.patch("/", response_model=SettingsRead)
@@ -60,11 +69,52 @@ def update_settings(
     session.commit()
     session.refresh(current_user)
 
-    return SettingsRead(
-        id=current_user.id,
-        name=current_user.full_name,
-        email=current_user.email,
-        default_currency=current_user.default_currency,
-        monthly_budget=current_user.monthly_budget,
-        current_month_spend=_get_current_month_spend(current_user.id, session),
-    )
+    return _to_settings_read(current_user, session)
+
+
+@router.post("/avatar", response_model=SettingsRead, status_code=status.HTTP_200_OK)
+async def upload_avatar(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    content_type = (file.content_type or "").split(";")[0].strip().lower()
+    if content_type not in ALLOWED_AVATAR_TYPES:
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            detail="Please upload a PNG, JPG, or WEBP image.",
+        )
+
+    content = await file.read(MAX_AVATAR_BYTES + 1)
+    if len(content) > MAX_AVATAR_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Profile picture must be 2 MB or smaller.",
+        )
+    if not content:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Uploaded file is empty.",
+        )
+
+    encoded = base64.b64encode(content).decode("ascii")
+    current_user.avatar_url = f"data:{content_type};base64,{encoded}"
+
+    session.add(current_user)
+    session.commit()
+    session.refresh(current_user)
+
+    return _to_settings_read(current_user, session)
+
+
+@router.delete("/avatar", response_model=SettingsRead, status_code=status.HTTP_200_OK)
+def delete_avatar(
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    current_user.avatar_url = None
+    session.add(current_user)
+    session.commit()
+    session.refresh(current_user)
+
+    return _to_settings_read(current_user, session)

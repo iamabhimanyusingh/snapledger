@@ -82,3 +82,28 @@ export async function updateSettings(
   }
   return parsed.data;
 }
+
+export async function uploadAvatar(file: File): Promise<SettingsRead> {
+  const formData = new FormData();
+  formData.append("file", file);
+  const data = await apiFetch<unknown>(API_ENDPOINTS.settingsAvatar, {
+    method: "POST",
+    body: formData,
+  });
+  const parsed = settingsReadSchema.safeParse(data);
+  if (!parsed.success) {
+    throw new Error(API_ERRORS.invalidResponse);
+  }
+  return parsed.data;
+}
+
+export async function removeAvatar(): Promise<SettingsRead> {
+  const data = await apiFetch<unknown>(API_ENDPOINTS.settingsAvatar, {
+    method: "DELETE",
+  });
+  const parsed = settingsReadSchema.safeParse(data);
+  if (!parsed.success) {
+    throw new Error(API_ERRORS.invalidResponse);
+  }
+  return parsed.data;
+}

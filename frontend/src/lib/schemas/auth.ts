@@ -35,6 +35,7 @@ export const userReadSchema = z.object({
   id: z.string().uuid(),
   name: z.string().min(NumberValues.one),
   email: z.string().email(),
+  avatar_url: z.string().nullable().optional(),
   created_at: z.string(),
 });
 

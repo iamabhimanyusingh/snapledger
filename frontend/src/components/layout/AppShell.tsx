@@ -14,7 +14,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
-import { PROFILE_AVATAR_EVENT } from "@/components/settings/ProfileSettingsCard";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -33,10 +32,9 @@ import {
   PENDING_REVIEW_EVENT,
   type NavIconKey,
 } from "@/lib/constants/navigation";
-import { SETTINGS_STORAGE_KEYS } from "@/lib/constants/settings";
+import { NumberValues } from "@/lib/constants/numbers";
 import { listTransactions } from "@/lib/services/transactions";
 import { cn } from "@/lib/utils/format";
-import { NumberValues } from "@/lib/constants/numbers";
 
 const NAV_ICONS: Record<NavIconKey, ComponentType<{ className?: string }>> = {
   dashboard: LayoutDashboard,
@@ -77,24 +75,9 @@ export function AppShell({ children }: AppShellProps) {
     NumberValues.zero,
   );
   const [refreshTick, setRefreshTick] = useState(NumberValues.zero);
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
   const isAuthRoute = PUBLIC_AUTH_ROUTES.includes(pathname);
-
-  useEffect(() => {
-    const syncAvatar = () => {
-      try {
-        setAvatarUrl(window.localStorage.getItem(SETTINGS_STORAGE_KEYS.avatar));
-      } catch {
-        setAvatarUrl(null);
-      }
-    };
-    Promise.resolve().then(syncAvatar);
-    window.addEventListener(PROFILE_AVATAR_EVENT, syncAvatar);
-    return () => {
-      window.removeEventListener(PROFILE_AVATAR_EVENT, syncAvatar);
-    };
-  }, []);
+  const avatarUrl = user?.avatar_url ?? null;
 
   useEffect(() => {
     const handleRefresh = () => {

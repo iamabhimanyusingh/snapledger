@@ -1,18 +1,16 @@
 "use client";
 
-import { Camera, ImageUp, Trash2 } from "lucide-react";
+import { Camera, ImageUp, Loader2, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { ErrorAlert } from "@/components/ui/ErrorAlert";
 import { Skeleton } from "@/components/ui/Skeleton";
-import {
-  PROFILE_CARD_COPY,
-  SETTINGS_STORAGE_KEYS,
-} from "@/lib/constants/settings";
+import { API_ERRORS } from "@/lib/constants/api";
 import { NumberValues } from "@/lib/constants/numbers";
+import { PROFILE_CARD_COPY } from "@/lib/constants/settings";
+import { removeAvatar, uploadAvatar } from "@/lib/services/settings";
 
-export const PROFILE_AVATAR_EVENT = "snapledger:avatar-updated";
 const MAX_AVATAR_BYTES =
   NumberValues.two *
   NumberValues.oneThousandTwentyFour *
@@ -32,29 +30,14 @@ function getInitials(name: string): string {
 }
 
 export function ProfileSettingsCard() {
-  const { user, loading } = useAuth();
+  const { user, loading, updateUser } = useAuth();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [savingAvatar, setSavingAvatar] = useState(false);
   const [avatarError, setAvatarError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    try {
-      const stored = window.localStorage.getItem(SETTINGS_STORAGE_KEYS.avatar);
-      Promise.resolve().then(() => {
-        if (!cancelled) {
-          setAvatarUrl(stored);
-        }
-      });
-    } catch {
-      // Ignore storage errors.
-    }
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const avatarUrl = user?.avatar_url ?? null;
 
   useEffect(() => {
     if (!menuOpen) {
@@ -79,6 +62,9 @@ export function ProfileSettingsCard() {
   }, [menuOpen]);
 
   const handleAvatarClick = () => {
+    if (savingAvatar) {
+      return;
+    }
     if (avatarUrl) {
       setMenuOpen((prev) => !prev);
       return;
@@ -91,9 +77,10 @@ export function ProfileSettingsCard() {
     fileInputRef.current?.click();
   };
 
-  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
     setAvatarError(null);
     const file = event.target.files?.[NumberValues.zero];
+    event.target.value = "";
     if (!file) {
       return;
     }
@@ -107,35 +94,33 @@ export function ProfileSettingsCard() {
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = typeof reader.result === "string" ? reader.result : null;
-      if (!result) {
-        return;
-      }
-      try {
-        window.localStorage.setItem(SETTINGS_STORAGE_KEYS.avatar, result);
-        window.dispatchEvent(new Event(PROFILE_AVATAR_EVENT));
-      } catch {
-        setAvatarError("Unable to store profile picture locally.");
-        return;
-      }
-      setAvatarUrl(result);
-    };
-    reader.readAsDataURL(file);
-    event.target.value = "";
+    setSavingAvatar(true);
+    try {
+      const updated = await uploadAvatar(file);
+      updateUser({ avatar_url: updated.avatar_url ?? null });
+    } catch (err) {
+      setAvatarError(
+        err instanceof Error ? err.message : API_ERRORS.saveAvatarFailed,
+      );
+    } finally {
+      setSavingAvatar(false);
+    }
   };
 
-  const handleRemoveAvatar = () => {
+  const handleRemoveAvatar = async () => {
     setMenuOpen(false);
     setAvatarError(null);
+    setSavingAvatar(true);
     try {
-      window.localStorage.removeItem(SETTINGS_STORAGE_KEYS.avatar);
-      window.dispatchEvent(new Event(PROFILE_AVATAR_EVENT));
-    } catch {
-      // Ignore storage errors.
+      const updated = await removeAvatar();
+      updateUser({ avatar_url: updated.avatar_url ?? null });
+    } catch (err) {
+      setAvatarError(
+        err instanceof Error ? err.message : API_ERRORS.deleteAvatarFailed,
+      );
+    } finally {
+      setSavingAvatar(false);
     }
-    setAvatarUrl(null);
   };
 
   return (
@@ -181,6 +166,7 @@ export function ProfileSettingsCard() {
               <button
                 type="button"
                 onClick={handleAvatarClick}
+                disabled={savingAvatar}
                 aria-haspopup={avatarUrl ? "menu" : undefined}
                 aria-expanded={avatarUrl ? menuOpen : undefined}
                 aria-label={
@@ -191,7 +177,7 @@ export function ProfileSettingsCard() {
                 title={
                   avatarUrl ? "Edit profile picture" : "Upload profile picture"
                 }
-                className="group relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary-container text-lg font-semibold text-on-primary-container transition-opacity focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary cursor-pointer"
+                className="group relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-primary-container text-lg font-semibold text-on-primary-container transition-opacity focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-70 cursor-pointer"
               >
                 {avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -203,8 +189,21 @@ export function ProfileSettingsCard() {
                 ) : (
                   <span>{getInitials(user.name)}</span>
                 )}
-                <span className="absolute inset-0 flex items-center justify-center bg-on-surface/50 text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100">
-                  <Camera className="h-5 w-5" aria-hidden="true" />
+                <span
+                  className={
+                    savingAvatar
+                      ? "absolute inset-0 flex items-center justify-center bg-on-surface/50 text-white opacity-100"
+                      : "absolute inset-0 flex items-center justify-center bg-on-surface/50 text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100"
+                  }
+                >
+                  {savingAvatar ? (
+                    <Loader2
+                      className="h-5 w-5 animate-spin"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Camera className="h-5 w-5" aria-hidden="true" />
+                  )}
                 </span>
               </button>
 

@@ -15,6 +15,7 @@ def _to_user_read(user: User) -> UserRead:
         id=user.id,
         name=user.full_name,
         email=user.email,
+        avatar_url=user.avatar_url,
         created_at=user.created_at,
     )
 
