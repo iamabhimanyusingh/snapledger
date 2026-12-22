@@ -1,33 +1,98 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --sl-primary: #4f46e5;
+  --sl-primary-hover: #4338ca;
+  --sl-on-primary: #ffffff;
+  --sl-primary-container: #eef2ff;
+  --sl-on-primary-container: #3730a3;
+  --sl-primary-text: #4f46e5;
+
+  --sl-canvas: #f8fafc;
+  --sl-surface: #ffffff;
+  --sl-surface-subtle: #f8fafc;
+  --sl-surface-muted: #f1f5f9;
+  --sl-on-surface: #0f172a;
+  --sl-on-surface-muted: #475569;
+  --sl-on-surface-subtle: #64748b;
+  --sl-border: #e2e8f0;
+  --sl-border-subtle: #f1f5f9;
+
+  --sl-success: #059669;
+  --sl-success-container: #ecfdf5;
+  --sl-on-success-container: #065f46;
+
+  --sl-danger: #e11d48;
+  --sl-danger-container: #fff1f2;
+  --sl-on-danger-container: #9f1239;
+
+  --sl-warning: #b36205;
+  --sl-warning-container: #fef3c7;
+  --sl-on-warning-container: #92400e;
+}
+
+.dark {
+  --sl-primary: #4f46e5;
+  --sl-primary-hover: #4338ca;
+  --sl-on-primary: #ffffff;
+  --sl-primary-container: #312e81;
+  --sl-on-primary-container: #c7d2fe;
+  --sl-primary-text: #818cf8;
+
+  --sl-canvas: #020617;
+  --sl-surface: #0f172a;
+  --sl-surface-subtle: #1e293b;
+  --sl-surface-muted: #1e293b;
+  --sl-on-surface: #f8fafc;
+  --sl-on-surface-muted: #cbd5e1;
+  --sl-on-surface-subtle: #94a3b8;
+  --sl-border: #1e293b;
+  --sl-border-subtle: #334155;
+
+  --sl-success: #34d399;
+  --sl-success-container: #064e3b;
+  --sl-on-success-container: #6ee7b7;
+
+  --sl-danger: #fb7185;
+  --sl-danger-container: #4c0519;
+  --sl-on-danger-container: #fda4af;
+
+  --sl-warning: #fbbf24;
+  --sl-warning-container: #451a03;
+  --sl-on-warning-container: #fcd34d;
+}
+
 @theme inline {
-  --color-primary: #4f46e5;
-  --color-primary-hover: #4338ca;
-  --color-on-primary: #ffffff;
-  --color-primary-container: #eef2ff;
-  --color-on-primary-container: #3730a3;
+  --color-primary: var(--sl-primary);
+  --color-primary-hover: var(--sl-primary-hover);
+  --color-on-primary: var(--sl-on-primary);
+  --color-primary-container: var(--sl-primary-container);
+  --color-on-primary-container: var(--sl-on-primary-container);
+  --color-primary-text: var(--sl-primary-text);
 
-  --color-canvas: #f8fafc;
-  --color-surface: #ffffff;
-  --color-surface-subtle: #f8fafc;
-  --color-surface-muted: #f1f5f9;
-  --color-on-surface: #0f172a;
-  --color-on-surface-muted: #475569;
-  --color-on-surface-subtle: #64748b;
-  --color-border: #e2e8f0;
-  --color-border-subtle: #f1f5f9;
+  --color-canvas: var(--sl-canvas);
+  --color-surface: var(--sl-surface);
+  --color-surface-subtle: var(--sl-surface-subtle);
+  --color-surface-muted: var(--sl-surface-muted);
+  --color-on-surface: var(--sl-on-surface);
+  --color-on-surface-muted: var(--sl-on-surface-muted);
+  --color-on-surface-subtle: var(--sl-on-surface-subtle);
+  --color-border: var(--sl-border);
+  --color-border-subtle: var(--sl-border-subtle);
 
-  --color-success: #059669;
-  --color-success-container: #ecfdf5;
-  --color-on-success-container: #065f46;
+  --color-success: var(--sl-success);
+  --color-success-container: var(--sl-success-container);
+  --color-on-success-container: var(--sl-on-success-container);
 
-  --color-danger: #e11d48;
-  --color-danger-container: #fff1f2;
-  --color-on-danger-container: #9f1239;
+  --color-danger: var(--sl-danger);
+  --color-danger-container: var(--sl-danger-container);
+  --color-on-danger-container: var(--sl-on-danger-container);
 
-  --color-warning: #b36205;
-  --color-warning-container: #fef3c7;
-  --color-on-warning-container: #92400e;
+  --color-warning: var(--sl-warning);
+  --color-warning-container: var(--sl-warning-container);
+  --color-on-warning-container: var(--sl-on-warning-container);
 
   --font-sans: var(--font-inter), "Inter", system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-red-hat-mono), "Red Hat Mono", monospace;

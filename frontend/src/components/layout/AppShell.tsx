@@ -13,6 +13,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentType, ReactNode } from "react";
 
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Badge } from "@/components/ui/Badge";
 import {
   BRAND_CONFIG,
@@ -96,8 +97,9 @@ export function AppShell({ children }: AppShellProps) {
           </nav>
         </div>
 
-        {/* Bottom User Profile Badge */}
-        <div className="border-t border-border-subtle p-3">
+        {/* Bottom Theme Toggle & User Profile Badge */}
+        <div className="flex flex-col gap-2 border-t border-border-subtle p-3">
+          <ThemeToggle />
           <div className="flex items-center gap-3 rounded-lg p-2 transition-colors duration-150 hover:bg-surface-subtle">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-container text-xs font-medium text-on-primary-container">
               {USER_PROFILE_PLACEHOLDER.initials}

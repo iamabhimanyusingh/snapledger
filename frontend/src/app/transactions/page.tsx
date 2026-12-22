@@ -3,6 +3,7 @@
 import { Download, Plus, Wallet } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { TransactionDrawer } from "@/components/transactions/TransactionDrawer";
 import { TransactionFilters } from "@/components/transactions/TransactionFilters";
 import { TransactionTable } from "@/components/transactions/TransactionTable";
@@ -249,6 +250,7 @@ export default function TransactionsPage() {
           </span>
         </div>
         <div className="flex items-center gap-2">
+          <ThemeToggle compact />
           <Button
             variant="secondary"
             size="icon"

@@ -5,6 +5,7 @@ from sqlmodel import Session
 
 from app.core.config import settings
 from app.core.database import get_session
+from app.routers.invoices import router as invoices_router
 from app.routers.transactions import router as transactions_router
 
 app = FastAPI(title="SnapLedger API")
@@ -18,6 +19,7 @@ app.add_middleware(
 )
 
 app.include_router(transactions_router, prefix="/api/v1")
+app.include_router(invoices_router, prefix="/api/v1")
 
 
 @app.get("/health")

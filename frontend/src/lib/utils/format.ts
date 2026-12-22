@@ -35,6 +35,30 @@ export function formatShortDate(isoDate: string): string {
   }).format(parsed);
 }
 
+export function formatFullDate(isoDate: string): string {
+  const parsed = new Date(`${isoDate}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) {
+    return isoDate;
+  }
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "2-digit",
+    year: "numeric",
+  }).format(parsed);
+}
+
+export function formatCurrencyWhole(
+  amount: number,
+  currency: string = CURRENCY_DEFAULTS.code,
+): string {
+  return new Intl.NumberFormat(CURRENCY_DEFAULTS.locale, {
+    style: "currency",
+    currency,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
+
 export function toIsoDateString(date: Date): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");

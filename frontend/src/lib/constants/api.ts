@@ -2,6 +2,7 @@ export const API_CONFIG = {
   baseUrl: process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000",
   demoUserId: process.env.NEXT_PUBLIC_DEMO_USER_ID || "",
   defaultPageSize: 8,
+  invoicesPageSize: 10,
   maxPageSize: 200,
   searchDebounceMs: 300,
 } as const;
@@ -9,6 +10,8 @@ export const API_CONFIG = {
 export const API_ENDPOINTS = {
   transactions: "/api/v1/transactions/",
   transactionById: (id: string) => `/api/v1/transactions/${id}`,
+  invoices: "/api/v1/invoices/",
+  invoiceById: (id: string) => `/api/v1/invoices/${id}`,
 } as const;
 
 export const API_ERRORS = {
@@ -19,4 +22,8 @@ export const API_ERRORS = {
   loadTransactionsFailed: "Failed to load transactions.",
   saveTransactionFailed: "Failed to save transaction.",
   deleteTransactionFailed: "Failed to delete transaction.",
+  loadInvoicesFailed: "Failed to load invoices.",
+  saveInvoiceFailed: "Failed to save invoice.",
+  updateInvoiceStatusFailed: "Failed to update invoice status.",
+  deleteInvoiceFailed: "Failed to delete invoice.",
 } as const;

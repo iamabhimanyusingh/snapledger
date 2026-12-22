@@ -1,0 +1,81 @@
+import { apiFetch } from "@/lib/api";
+import { API_CONFIG, API_ENDPOINTS, API_ERRORS } from "@/lib/constants/api";
+import {
+  invoiceListResponseSchema,
+  invoiceReadSchema,
+  type InvoiceCreate,
+  type InvoiceListResponse,
+  type InvoiceRead,
+  type InvoiceStatus,
+  type InvoiceUpdate,
+} from "@/lib/schemas/invoice";
+
+export interface ListInvoicesParams {
+  user_id?: string;
+  status?: InvoiceStatus;
+  search?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export async function listInvoices(
+  params: ListInvoicesParams = {},
+): Promise<InvoiceListResponse> {
+  const data = await apiFetch<unknown>(API_ENDPOINTS.invoices, {
+    method: "GET",
+    params: {
+      user_id: params.user_id,
+      status: params.status,
+      search: params.search,
+      limit: params.limit ?? API_CONFIG.invoicesPageSize,
+      offset: params.offset ?? 0,
+    },
+  });
+
+  const parsed = invoiceListResponseSchema.safeParse(data);
+  if (!parsed.success) {
+    throw new Error(API_ERRORS.invalidResponse);
+  }
+  return parsed.data;
+}
+
+export async function createInvoice(
+  payload: InvoiceCreate,
+): Promise<InvoiceRead> {
+  const data = await apiFetch<unknown>(API_ENDPOINTS.invoices, {
+    method: "POST",
+    body: payload,
+  });
+
+  const parsed = invoiceReadSchema.safeParse(data);
+  if (!parsed.success) {
+    throw new Error(API_ERRORS.invalidResponse);
+  }
+  return parsed.data;
+}
+
+export async function updateInvoice(
+  id: string,
+  payload: InvoiceUpdate,
+): Promise<InvoiceRead> {
+  const data = await apiFetch<unknown>(API_ENDPOINTS.invoiceById(id), {
+    method: "PATCH",
+    body: payload,
+  });
+
+  const parsed = invoiceReadSchema.safeParse(data);
+  if (!parsed.success) {
+    throw new Error(API_ERRORS.invalidResponse);
+  }
+  return parsed.data;
+}
+
+export async function markInvoicePaid(id: string): Promise<InvoiceRead> {
+  return updateInvoice(id, { status: "paid" });
+}
+
+export async function deleteInvoice(id: string): Promise<void> {
+  await apiFetch<void>(API_ENDPOINTS.invoiceById(id), {
+    method: "DELETE",
+  });
+}
