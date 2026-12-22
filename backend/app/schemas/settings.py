@@ -8,6 +8,7 @@ class SettingsRead(BaseModel):
     id: UUID
     name: str
     email: str
+    avatar_url: str | None = None
     default_currency: str
     monthly_budget: Decimal | None = None
     current_month_spend: Decimal = Decimal("0.00")

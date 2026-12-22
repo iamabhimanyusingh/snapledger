@@ -26,6 +26,7 @@ interface AuthContextValue {
     password: string;
   }) => Promise<void>;
   logout: () => void;
+  updateUser: (patch: Partial<UserRead>) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -140,9 +141,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
     router.push(AUTH_CONFIG.loginRoute);
   }, [router]);
 
+  const updateUser = useCallback((patch: Partial<UserRead>) => {
+    setUser((prev) => (prev ? { ...prev, ...patch } : prev));
+  }, []);
+
   const value = useMemo<AuthContextValue>(
-    () => ({ user, token, loading, login, register, logout }),
-    [user, token, loading, login, register, logout],
+    () => ({ user, token, loading, login, register, logout, updateUser }),
+    [user, token, loading, login, register, logout, updateUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

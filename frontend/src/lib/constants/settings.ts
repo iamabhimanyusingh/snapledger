@@ -2,7 +2,6 @@ export type SettingsTabValue = "profile" | "categories" | "budget";
 
 export const SETTINGS_STORAGE_KEYS = {
   profile: "snapledger_profile",
-  avatar: "snapledger_profile_avatar",
 } as const;
 
 export const SETTINGS_PAGE_COPY = {

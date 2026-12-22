@@ -35,6 +35,7 @@ export const settingsReadSchema = z.object({
   id: z.string().uuid(),
   name: z.string().min(NumberValues.one),
   email: z.string().email(),
+  avatar_url: z.string().nullable().optional(),
   default_currency: z.string().length(NumberValues.three),
   monthly_budget: z.coerce.number().finite().positive().nullable().optional(),
   current_month_spend: z.coerce
