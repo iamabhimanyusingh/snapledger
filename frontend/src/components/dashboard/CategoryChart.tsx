@@ -130,8 +130,8 @@ export function CategoryChart({
           }
         />
       ) : (
-        <div className="flex flex-1 flex-col items-center gap-6 sm:flex-row sm:items-center">
-          <div className="relative h-52 w-52 shrink-0">
+        <div className="flex flex-1 flex-col items-center gap-4">
+          <div className="relative h-44 w-44 shrink-0">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
@@ -140,8 +140,8 @@ export function CategoryChart({
                   nameKey="category"
                   cx="50%"
                   cy="50%"
-                  innerRadius={62}
-                  outerRadius={88}
+                  innerRadius={54}
+                  outerRadius={76}
                   paddingAngle={2}
                   stroke="none"
                 >

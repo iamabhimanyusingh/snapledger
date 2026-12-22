@@ -5,6 +5,7 @@ class Settings(BaseSettings):
     DATABASE_URL: str
     CORS_ORIGINS: str = "http://localhost:3000"
     AI_API_KEY: str | None = None
+    AI_MODEL: str = "gemini-2.5-flash"
     JWT_SECRET_KEY: str = "dev-insecure-secret-change-in-production"
     JWT_ALGORITHM: str = "HS256"
     JWT_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days

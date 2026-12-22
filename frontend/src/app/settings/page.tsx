@@ -1,14 +1,179 @@
-import { Wallet } from "lucide-react";
+"use client";
 
-import { ApiStatusCard } from "@/components/settings/ApiStatusCard";
+import { Wallet } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+
+import { CategoriesCard } from "@/components/settings/CategoriesCard";
+import { CategoryDrawer } from "@/components/settings/CategoryDrawer";
 import { DataExportCard } from "@/components/settings/DataExportCard";
+import { MonthlyBudgetCard } from "@/components/settings/MonthlyBudgetCard";
 import { PreferencesCard } from "@/components/settings/PreferencesCard";
 import { ProfileSettingsCard } from "@/components/settings/ProfileSettingsCard";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { ErrorAlert } from "@/components/ui/ErrorAlert";
+import { API_ERRORS } from "@/lib/constants/api";
 import { BRAND_CONFIG } from "@/lib/constants/navigation";
-import { SETTINGS_PAGE_COPY } from "@/lib/constants/settings";
+import {
+  CATEGORIES_CARD_COPY,
+  SETTINGS_PAGE_COPY,
+  SETTINGS_TABS,
+  type SettingsTabValue,
+} from "@/lib/constants/settings";
+import type {
+  CategoryCreate,
+  CategoryRead,
+  CategoryUpdate,
+  SettingsRead,
+  SettingsUpdate,
+} from "@/lib/schemas/settings";
+import {
+  createCategory,
+  deleteCategory,
+  getSettings,
+  listCategories,
+  updateCategory,
+  updateSettings,
+} from "@/lib/services/settings";
+import { cn } from "@/lib/utils/format";
 
 export default function SettingsPage() {
+  const [activeTab, setActiveTab] = useState<SettingsTabValue>("categories");
+
+  const [categories, setCategories] = useState<CategoryRead[]>([]);
+  const [settings, setSettings] = useState<SettingsRead | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerMode, setDrawerMode] = useState<"create" | "edit">("create");
+  const [editingCategory, setEditingCategory] = useState<CategoryRead | null>(
+    null,
+  );
+  const [drawerError, setDrawerError] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const fetchCategories = useCallback(async () => {
+    try {
+      const response = await listCategories();
+      setCategories(response.items);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : API_ERRORS.loadCategoriesFailed,
+      );
+    }
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    Promise.allSettled([listCategories(), getSettings()])
+      .then(([catResult, setResult]) => {
+        if (cancelled) {
+          return;
+        }
+        if (catResult.status === "fulfilled") {
+          setCategories(catResult.value.items);
+        } else {
+          setError(
+            catResult.reason instanceof Error
+              ? catResult.reason.message
+              : API_ERRORS.loadCategoriesFailed,
+          );
+        }
+
+        if (setResult.status === "fulfilled") {
+          setSettings(setResult.value);
+        } else {
+          setError(
+            setResult.reason instanceof Error
+              ? setResult.reason.message
+              : API_ERRORS.loadSettingsFailed,
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const openCreateDrawer = () => {
+    setDrawerMode("create");
+    setEditingCategory(null);
+    setDrawerError(null);
+    setDrawerOpen(true);
+  };
+
+  const openEditDrawer = (category: CategoryRead) => {
+    setDrawerMode("edit");
+    setEditingCategory(category);
+    setDrawerError(null);
+    setDrawerOpen(true);
+  };
+
+  const closeDrawer = () => {
+    setDrawerOpen(false);
+    setDrawerError(null);
+  };
+
+  const handleCreateCategory = async (payload: CategoryCreate) => {
+    setDrawerError(null);
+    try {
+      await createCategory(payload);
+      setDrawerOpen(false);
+      await fetchCategories();
+    } catch (err) {
+      setDrawerError(
+        err instanceof Error ? err.message : API_ERRORS.saveCategoryFailed,
+      );
+    }
+  };
+
+  const handleUpdateCategory = async (id: string, payload: CategoryUpdate) => {
+    setDrawerError(null);
+    try {
+      await updateCategory(id, payload);
+      setDrawerOpen(false);
+      await fetchCategories();
+    } catch (err) {
+      setDrawerError(
+        err instanceof Error ? err.message : API_ERRORS.saveCategoryFailed,
+      );
+    }
+  };
+
+  const handleDeleteCategory = async (category: CategoryRead) => {
+    const confirmed = window.confirm(
+      `${CATEGORIES_CARD_COPY.deleteConfirmPrefix} "${category.name}"${CATEGORIES_CARD_COPY.deleteConfirmSuffix}`,
+    );
+    if (!confirmed) {
+      return;
+    }
+
+    setDeletingId(category.id);
+    setError(null);
+    try {
+      await deleteCategory(category.id);
+      setCategories((prev) => prev.filter((item) => item.id !== category.id));
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : API_ERRORS.deleteCategoryFailed,
+      );
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const handleSaveSettings = async (payload: SettingsUpdate) => {
+    const updated = await updateSettings(payload);
+    setSettings(updated);
+  };
+
   return (
     <>
       {/* Mobile Top Header */}
@@ -36,21 +201,92 @@ export default function SettingsPage() {
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 p-4 lg:p-6">
+      <main className="mx-auto flex w-full max-w-[1040px] flex-1 flex-col gap-5 p-4 lg:p-6">
         <div className="lg:hidden">
           <h1 className="text-lg font-semibold tracking-tight text-on-surface">
             {SETTINGS_PAGE_COPY.title}
           </h1>
           <p className="text-[13px] text-on-surface-subtle">
-            {SETTINGS_PAGE_COPY.subtitle}
+            {SETTINGS_PAGE_COPY.mobileSubtitle}
           </p>
         </div>
 
-        <ProfileSettingsCard />
-        <PreferencesCard />
-        <DataExportCard />
-        <ApiStatusCard />
+        {/* Horizontal Tab Bar */}
+        <nav
+          aria-label="Settings sections"
+          className="flex items-center gap-5 border-b border-border sm:gap-6"
+        >
+          {SETTINGS_TABS.map((tab) => {
+            const isActive = activeTab === tab.value;
+            return (
+              <button
+                key={tab.value}
+                type="button"
+                aria-current={isActive ? "page" : undefined}
+                onClick={() => setActiveTab(tab.value)}
+                className={cn(
+                  "border-b-2 pb-2.5 text-sm font-medium transition-colors duration-150 cursor-pointer sm:pb-3",
+                  isActive
+                    ? "border-primary text-primary-text"
+                    : "border-transparent text-on-surface-muted hover:text-on-surface",
+                )}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </nav>
+
+        {error ? (
+          <ErrorAlert
+            message={error}
+            dismissLabel={SETTINGS_PAGE_COPY.dismissMessage}
+            onDismiss={() => setError(null)}
+          />
+        ) : null}
+
+        {activeTab === "categories" ? (
+          <CategoriesCard
+            items={categories}
+            loading={loading}
+            deletingId={deletingId}
+            onAdd={openCreateDrawer}
+            onEdit={openEditDrawer}
+            onDelete={(category) => void handleDeleteCategory(category)}
+          />
+        ) : null}
+
+        {activeTab === "budget" ? (
+          <MonthlyBudgetCard
+            key={
+              settings
+                ? `${settings.default_currency}-${settings.monthly_budget ?? ""}`
+                : "loading"
+            }
+            settings={settings}
+            loading={loading}
+            onSave={handleSaveSettings}
+          />
+        ) : null}
+
+        {activeTab === "profile" ? (
+          <div className="flex flex-col gap-5">
+            <ProfileSettingsCard />
+            <PreferencesCard />
+            <DataExportCard />
+          </div>
+        ) : null}
       </main>
+
+      <CategoryDrawer
+        open={drawerOpen}
+        mode={drawerMode}
+        category={editingCategory}
+        submitError={drawerError}
+        onClose={closeDrawer}
+        onCreate={handleCreateCategory}
+        onUpdate={handleUpdateCategory}
+      />
     </>
   );
 }

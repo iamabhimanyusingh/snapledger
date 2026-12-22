@@ -1,6 +1,8 @@
-from fastapi import APIRouter, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 
+from app.core.deps import get_current_user
 from app.models.transaction import TransactionSource
+from app.models.user import User
 from app.schemas.smart_parse import SmartParseDraft, SmartParseTextRequest
 from app.services.smart_parse import parse_receipt, parse_text
 
@@ -18,12 +20,18 @@ def _is_allowed_content_type(content_type: str | None) -> bool:
 
 
 @router.post("/text", response_model=SmartParseDraft, status_code=status.HTTP_200_OK)
-def smart_parse_text(payload: SmartParseTextRequest):
+def smart_parse_text(
+    payload: SmartParseTextRequest,
+    _current_user: User = Depends(get_current_user),
+):
     return parse_text(payload.raw_text, source=TransactionSource.SMS_AI)
 
 
 @router.post("/receipt", response_model=SmartParseDraft, status_code=status.HTTP_200_OK)
-async def smart_parse_receipt(file: UploadFile = File(...)):
+async def smart_parse_receipt(
+    file: UploadFile = File(...),
+    _current_user: User = Depends(get_current_user),
+):
     if not _is_allowed_content_type(file.content_type):
         raise HTTPException(
             status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,

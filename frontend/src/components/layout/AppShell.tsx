@@ -11,20 +11,28 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ComponentType, ReactNode } from "react";
+import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { AUTH_ACTIONS, PUBLIC_AUTH_ROUTES } from "@/lib/constants/auth";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { API_CONFIG } from "@/lib/constants/api";
 import {
+  AUTH_ACTIONS,
+  AUTH_CONFIG,
+  PUBLIC_AUTH_ROUTES,
+} from "@/lib/constants/auth";
+import {
+  AUTH_PROMPT_LABELS,
   BRAND_CONFIG,
   NAV_ARIA_LABELS,
   NAV_ITEMS,
-  USER_PROFILE_PLACEHOLDER,
+  PENDING_REVIEW_EVENT,
   type NavIconKey,
 } from "@/lib/constants/navigation";
+import { listTransactions } from "@/lib/services/transactions";
 import { cn } from "@/lib/utils/format";
 
 const NAV_ICONS: Record<NavIconKey, ComponentType<{ className?: string }>> = {
@@ -45,7 +53,7 @@ function isNavItemActive(pathname: string, href: string): boolean {
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) {
-    return USER_PROFILE_PLACEHOLDER.initials;
+    return AUTH_PROMPT_LABELS.initialsFallback;
   }
   if (parts.length === 1) {
     return parts[0].slice(0, 2).toUpperCase();
@@ -59,15 +67,52 @@ export interface AppShellProps {
 
 export function AppShell({ children }: AppShellProps) {
   const pathname = usePathname();
-  const { user, logout } = useAuth();
+  const { user, loading: authLoading, logout } = useAuth();
+  const [pendingReviewCount, setPendingReviewCount] = useState(0);
+  const [refreshTick, setRefreshTick] = useState(0);
 
-  if (PUBLIC_AUTH_ROUTES.includes(pathname)) {
+  const isAuthRoute = PUBLIC_AUTH_ROUTES.includes(pathname);
+
+  useEffect(() => {
+    const handleRefresh = () => {
+      setRefreshTick((prev) => prev + 1);
+    };
+    window.addEventListener(PENDING_REVIEW_EVENT, handleRefresh);
+    return () => {
+      window.removeEventListener(PENDING_REVIEW_EVENT, handleRefresh);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (isAuthRoute || !user) {
+      Promise.resolve().then(() => setPendingReviewCount(0));
+      return;
+    }
+
+    let cancelled = false;
+    listTransactions({ limit: API_CONFIG.maxPageSize, offset: 0 })
+      .then((response) => {
+        if (!cancelled) {
+          const count = response.items.filter(
+            (item) => !item.is_verified,
+          ).length;
+          setPendingReviewCount(count);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setPendingReviewCount(0);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthRoute, user, pathname, refreshTick]);
+
+  if (isAuthRoute) {
     return <>{children}</>;
   }
-
-  const displayName = user?.name ?? USER_PROFILE_PLACEHOLDER.name;
-  const displaySubtitle = user?.email ?? USER_PROFILE_PLACEHOLDER.role;
-  const initials = getInitials(displayName);
 
   return (
     <div className="flex min-h-screen flex-col lg:flex-row bg-canvas text-on-surface">
@@ -92,6 +137,8 @@ export function AppShell({ children }: AppShellProps) {
             {NAV_ITEMS.map((item) => {
               const Icon = NAV_ICONS[item.id];
               const isActive = isNavItemActive(pathname, item.href);
+              const showBadge =
+                item.id === "smart-parse" && pendingReviewCount > 0;
 
               return (
                 <Link
@@ -109,9 +156,9 @@ export function AppShell({ children }: AppShellProps) {
                     <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
                     <span>{item.label}</span>
                   </span>
-                  {item.badgeCount !== undefined ? (
+                  {showBadge ? (
                     <Badge tone="indigo" className="px-2 py-0.5 tabular-nums">
-                      {item.badgeCount}
+                      {pendingReviewCount}
                     </Badge>
                   ) : null}
                 </Link>
@@ -123,28 +170,55 @@ export function AppShell({ children }: AppShellProps) {
         {/* Bottom Theme Toggle, User Profile & Sign Out */}
         <div className="flex flex-col gap-2 border-t border-border-subtle p-3">
           <ThemeToggle />
-          <div className="flex items-center gap-3 rounded-lg p-2">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-container text-xs font-medium text-on-primary-container">
-              {initials}
+          {authLoading ? (
+            <div className="flex items-center gap-3 rounded-lg p-2">
+              <Skeleton className="h-9 w-9 shrink-0 rounded-full" />
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <Skeleton className="h-3.5 w-24" />
+                <Skeleton className="h-3 w-32" />
+              </div>
             </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-on-surface">
-                {displayName}
-              </p>
-              <p className="truncate text-xs text-on-surface-subtle">
-                {displaySubtitle}
-              </p>
+          ) : user ? (
+            <div className="flex items-center gap-3 rounded-lg p-2">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-container text-xs font-medium text-on-primary-container">
+                {getInitials(user.name)}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-on-surface">
+                  {user.name}
+                </p>
+                <p className="truncate text-xs text-on-surface-subtle">
+                  {user.email}
+                </p>
+              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={AUTH_ACTIONS.signOut}
+                title={AUTH_ACTIONS.signOut}
+                onClick={logout}
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+              </Button>
             </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={AUTH_ACTIONS.signOut}
-              title={AUTH_ACTIONS.signOut}
-              onClick={logout}
+          ) : (
+            <Link
+              href={AUTH_CONFIG.loginRoute}
+              className="flex items-center gap-3 rounded-lg p-2 transition-colors duration-150 hover:bg-surface-subtle"
             >
-              <LogOut className="h-4 w-4" aria-hidden="true" />
-            </Button>
-          </div>
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-muted text-xs font-medium text-on-surface-muted">
+                {AUTH_PROMPT_LABELS.initialsFallback}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-on-surface">
+                  {AUTH_PROMPT_LABELS.guestName}
+                </p>
+                <p className="truncate text-xs text-primary-text">
+                  {AUTH_PROMPT_LABELS.signInPrompt}
+                </p>
+              </div>
+            </Link>
+          )}
         </div>
       </aside>
 

@@ -23,6 +23,7 @@ import {
   REVIEW_FORM_COPY,
   SMART_PARSE_CATEGORIES,
 } from "@/lib/constants/smart-parse";
+import { useCategories } from "@/lib/hooks/useCategories";
 import {
   CURRENCY_DEFAULTS,
   SOURCE_DISPLAY,
@@ -34,11 +35,6 @@ import {
   transactionCreateSchema,
   type TransactionCreate,
 } from "@/lib/schemas/transaction";
-
-const CATEGORY_OPTIONS = SMART_PARSE_CATEGORIES.map((category) => ({
-  value: category,
-  label: category,
-}));
 
 export interface ParsedReviewFormProps {
   draft: SmartParseDraft | null;
@@ -57,6 +53,11 @@ export function ParsedReviewForm({
   onSave,
   onDiscard,
 }: ParsedReviewFormProps) {
+  const { categoryNames } = useCategories(SMART_PARSE_CATEGORIES);
+  const categoryOptions = categoryNames.map((name) => ({
+    value: name,
+    label: name,
+  }));
   const [title, setTitle] = useState(draft?.title ?? "");
   const [amount, setAmount] = useState(
     draft && draft.amount > 0 ? String(draft.amount) : "",
@@ -240,7 +241,7 @@ export function ParsedReviewForm({
             <Select
               id="sp-category"
               label={REVIEW_FORM_COPY.categoryFieldLabel}
-              options={CATEGORY_OPTIONS}
+              options={categoryOptions}
               value={category}
               onChange={(event) => setCategory(event.target.value)}
               error={fieldErrors.category}

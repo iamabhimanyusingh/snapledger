@@ -11,9 +11,11 @@ import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Button } from "@/components/ui/Button";
 import { ErrorAlert } from "@/components/ui/ErrorAlert";
 import { API_CONFIG, API_ERRORS } from "@/lib/constants/api";
-import { BRAND_CONFIG } from "@/lib/constants/navigation";
 import {
-  SAMPLE_SMS_ITEMS,
+  BRAND_CONFIG,
+  notifyPendingReviewUpdated,
+} from "@/lib/constants/navigation";
+import {
   SMART_PARSE_PAGE_COPY,
   type SmartParseMode,
 } from "@/lib/constants/smart-parse";
@@ -31,7 +33,7 @@ import {
 
 export default function SmartParsePage() {
   const [mode, setMode] = useState<SmartParseMode>("sms");
-  const [rawText, setRawText] = useState(SAMPLE_SMS_ITEMS[0].text);
+  const [rawText, setRawText] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   const [extracting, setExtracting] = useState(false);
@@ -143,6 +145,7 @@ export default function SmartParsePage() {
       if (!isVerified) {
         await fetchPendingItems();
       }
+      notifyPendingReviewUpdated();
     } catch (err) {
       setSubmitError(
         err instanceof Error ? err.message : API_ERRORS.saveTransactionFailed,
@@ -165,6 +168,7 @@ export default function SmartParsePage() {
       setPendingItems((prev) =>
         prev.filter((item) => item.id !== transaction.id),
       );
+      notifyPendingReviewUpdated();
     } catch (err) {
       setError(
         err instanceof Error ? err.message : API_ERRORS.verifyTransactionFailed,

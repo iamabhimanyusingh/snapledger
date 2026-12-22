@@ -1,6 +1,7 @@
 export const DASHBOARD_CONFIG = {
   fetchLimit: 200,
-  recentTransactionsLimit: 5,
+  recentTransactionsLimit: 6,
+  trendMonthsCount: 6,
 } as const;
 
 export const DASHBOARD_HEADER_COPY = {
@@ -15,26 +16,37 @@ export const DASHBOARD_HEADER_COPY = {
 
 export const DASHBOARD_KPI_COPY = {
   sectionAriaLabel: "Key Financial Metrics",
-  totalSpend: {
-    label: "Total Spend",
-    hint: "Across expense entries",
-  },
   totalIncome: {
     label: "Total Income",
     hint: "Across income entries",
   },
+  totalExpenses: {
+    label: "Total Expenses",
+    hint: "Across expense entries",
+  },
+  netCashFlow: {
+    label: "Net Cash Flow",
+    positiveHint: "Surplus this period",
+    negativeHint: "Deficit this period",
+  },
   pendingInvoices: {
     label: "Pending Invoices",
     badgeSuffix: "pending",
-    hint: "Sent & overdue",
+    hint: "owed by clients",
     href: "/invoices",
   },
-  needsReview: {
-    label: "Needs Review",
-    badgeSuffix: "to review",
-    hint: "Unverified AI entries",
-    href: "/smart-parse",
-  },
+} as const;
+
+export const CASH_FLOW_CHART_COPY = {
+  title: "Cash Flow Trend (6 Months)",
+  subtitle: "Monthly income vs expenses",
+  incomeLabel: "Income",
+  expenseLabel: "Expenses",
+  incomeColor: "#10B981",
+  expenseColor: "#F43F5E",
+  emptyTitle: "No cash flow data yet",
+  emptyDescription:
+    "Add income or expense entries to visualize your 6-month cash flow trend.",
 } as const;
 
 export const CATEGORY_CHART_COPY = {
@@ -65,7 +77,7 @@ export const INVOICE_SUMMARY_COPY = {
 
 export const RECENT_TRANSACTIONS_COPY = {
   title: "Recent Transactions",
-  subtitle: "Latest 5 entries across income and expenses",
+  subtitle: "Latest entries across income and expenses",
   viewAllLabel: "View all →",
   viewAllHref: "/transactions",
   emptyTitle: "No transactions yet",

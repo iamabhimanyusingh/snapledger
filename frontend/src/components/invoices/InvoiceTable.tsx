@@ -1,4 +1,12 @@
-import { CheckCircle2, FileText, Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  CheckCircle2,
+  Download,
+  Eye,
+  FileText,
+  Pencil,
+  Plus,
+  Trash2,
+} from "lucide-react";
 
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -21,9 +29,12 @@ import {
 
 export interface InvoiceTableProps {
   items: InvoiceRead[];
+  selectedId: string | null;
   loading: boolean;
   busyId: string | null;
+  onSelect: (invoice: InvoiceRead) => void;
   onMarkPaid: (invoice: InvoiceRead) => void;
+  onDownloadPdf: (invoice: InvoiceRead) => void;
   onEdit: (invoice: InvoiceRead) => void;
   onDelete: (invoice: InvoiceRead) => void;
   onCreateClick: () => void;
@@ -31,7 +42,7 @@ export interface InvoiceTableProps {
 
 function InvoiceTableSkeleton() {
   const rows = Array.from(
-    { length: Math.min(API_CONFIG.invoicesPageSize, 6) },
+    { length: Math.min(API_CONFIG.invoicesPageSize, 5) },
     (_, i) => i,
   );
 
@@ -122,9 +133,12 @@ function InvoiceTableSkeleton() {
 
 export function InvoiceTable({
   items,
+  selectedId,
   loading,
   busyId,
+  onSelect,
   onMarkPaid,
+  onDownloadPdf,
   onEdit,
   onDelete,
   onCreateClick,
@@ -205,15 +219,27 @@ export function InvoiceTable({
               const statusMeta = INVOICE_STATUS_DISPLAY[invoice.status];
               const isPaid = invoice.status === "paid";
               const isOverdue = invoice.status === "overdue";
+              const isSelected = selectedId === invoice.id;
               const isBusy = busyId === invoice.id;
 
               return (
                 <tr
                   key={invoice.id}
-                  className="transition-colors duration-150 hover:bg-surface-subtle"
+                  onClick={() => onSelect(invoice)}
+                  className={cn(
+                    "cursor-pointer transition-colors duration-150",
+                    isSelected
+                      ? "bg-primary-container/30 hover:bg-primary-container/40"
+                      : "hover:bg-surface-subtle",
+                  )}
                 >
                   <td className="whitespace-nowrap px-4 py-3">
-                    <span className="font-mono text-xs font-medium text-primary-text">
+                    <span
+                      className={cn(
+                        "font-mono text-xs font-medium",
+                        isSelected ? "text-primary-text" : "text-on-surface",
+                      )}
+                    >
                       {invoice.invoice_number}
                     </span>
                   </td>
@@ -246,29 +272,44 @@ export function InvoiceTable({
                   <td className="whitespace-nowrap px-4 py-3 text-right text-sm font-semibold text-on-surface tabular-nums">
                     {formatCurrencyWhole(invoice.amount, invoice.currency)}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-right">
+                  <td
+                    className="whitespace-nowrap px-4 py-3 text-right"
+                    onClick={(event) => event.stopPropagation()}
+                  >
                     <div className="inline-flex items-center justify-end gap-1">
                       <Button
-                        variant={isPaid ? "ghost" : "secondary"}
-                        size="sm"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`${INVOICE_ACTION_LABELS.viewAriaPrefix} ${invoice.invoice_number}`}
+                        onClick={() => onSelect(invoice)}
+                        className={cn(
+                          isSelected &&
+                            "bg-primary-container text-on-primary-container hover:bg-primary-container",
+                        )}
+                      >
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
                         disabled={isPaid || isBusy}
                         aria-label={`${INVOICE_ACTION_LABELS.markPaidAriaPrefix} ${invoice.invoice_number} ${INVOICE_ACTION_LABELS.markPaidAriaSuffix}`}
                         onClick={() => onMarkPaid(invoice)}
                         className={cn(
                           isPaid
                             ? "bg-success-container text-on-success-container opacity-100"
-                            : "hover:bg-success-container hover:text-on-success-container hover:border-success/20",
+                            : "hover:bg-success-container hover:text-on-success-container",
                         )}
                       >
-                        <CheckCircle2
-                          className="h-3.5 w-3.5"
-                          aria-hidden="true"
-                        />
-                        <span>
-                          {isPaid
-                            ? INVOICE_ACTION_LABELS.alreadyPaid
-                            : INVOICE_ACTION_LABELS.markPaid}
-                        </span>
+                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`${INVOICE_ACTION_LABELS.downloadAriaPrefix} ${invoice.invoice_number}`}
+                        onClick={() => onDownloadPdf(invoice)}
+                      >
+                        <Download className="h-4 w-4" aria-hidden="true" />
                       </Button>
                       <Button
                         variant="ghost"
@@ -302,16 +343,28 @@ export function InvoiceTable({
         {items.map((invoice) => {
           const statusMeta = INVOICE_STATUS_DISPLAY[invoice.status];
           const isPaid = invoice.status === "paid";
+          const isSelected = selectedId === invoice.id;
           const isBusy = busyId === invoice.id;
 
           return (
             <article
               key={invoice.id}
-              className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-3.5 shadow-sm"
+              onClick={() => onSelect(invoice)}
+              className={cn(
+                "flex cursor-pointer flex-col gap-2 rounded-xl border bg-surface p-3.5 shadow-sm transition-colors duration-150",
+                isSelected ? "border-primary/50" : "border-border",
+              )}
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <span className="font-mono text-xs font-medium text-primary-text">
+                  <span
+                    className={cn(
+                      "font-mono text-xs font-medium",
+                      isSelected
+                        ? "text-primary-text"
+                        : "text-on-surface-subtle",
+                    )}
+                  >
                     {invoice.invoice_number}
                   </span>
                   <h3 className="truncate text-sm font-semibold text-on-surface">
@@ -323,7 +376,10 @@ export function InvoiceTable({
                 </span>
               </div>
 
-              <div className="flex items-center justify-between pt-1">
+              <div
+                className="flex items-center justify-between pt-1"
+                onClick={(event) => event.stopPropagation()}
+              >
                 <Badge tone={statusMeta.tone}>
                   {statusMeta.label} · {formatShortDate(invoice.due_date)}
                 </Badge>
@@ -341,6 +397,15 @@ export function InvoiceTable({
                     onClick={() => onMarkPaid(invoice)}
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7"
+                    aria-label={`${INVOICE_ACTION_LABELS.downloadAriaPrefix} ${invoice.invoice_number}`}
+                    onClick={() => onDownloadPdf(invoice)}
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
                   </Button>
                   <Button
                     variant="ghost"

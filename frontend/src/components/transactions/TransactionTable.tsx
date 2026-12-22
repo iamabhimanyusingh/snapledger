@@ -220,7 +220,12 @@ export function TransactionTable({
                     {formatShortDate(item.transaction_date)}
                   </td>
                   <td className="px-4 py-3 text-sm font-semibold text-on-surface">
-                    {item.merchant}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span>{item.merchant}</span>
+                      {!item.is_verified ? (
+                        <Badge tone="warning">Draft</Badge>
+                      ) : null}
+                    </div>
                   </td>
                   <td className="whitespace-nowrap px-4 py-3">
                     <Badge tone={getCategoryTone(item.category)}>
@@ -288,8 +293,11 @@ export function TransactionTable({
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <h3 className="truncate text-sm font-semibold text-on-surface">
-                    {item.merchant}
+                  <h3 className="flex items-center gap-1.5 truncate text-sm font-semibold text-on-surface">
+                    <span className="truncate">{item.merchant}</span>
+                    {!item.is_verified ? (
+                      <Badge tone="warning">Draft</Badge>
+                    ) : null}
                   </h3>
                   <p className="text-[13px] text-on-surface-subtle tabular-nums">
                     {formatShortDate(item.transaction_date)}

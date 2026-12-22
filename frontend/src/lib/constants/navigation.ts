@@ -6,7 +6,6 @@ export interface NavItem {
   label: string;
   mobileLabel: string;
   href: string;
-  badgeCount?: number;
 }
 
 export const BRAND_CONFIG = {
@@ -32,7 +31,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
     label: "AI Smart Parse",
     mobileLabel: "AI Parse",
     href: "/smart-parse",
-    badgeCount: 2,
   },
   {
     id: "invoices",
@@ -48,13 +46,21 @@ export const NAV_ITEMS: readonly NavItem[] = [
   },
 ] as const;
 
-export const USER_PROFILE_PLACEHOLDER = {
-  initials: "AM",
-  name: "Aarav Mehta",
-  role: "Freelance Designer",
+export const AUTH_PROMPT_LABELS = {
+  guestName: "Not signed in",
+  signInPrompt: "Sign in to continue",
+  initialsFallback: "SL",
 } as const;
 
 export const NAV_ARIA_LABELS = {
   primaryNav: "Primary",
   mobileNav: "Mobile Navigation",
 } as const;
+
+export const PENDING_REVIEW_EVENT = "snapledger:pending-review-updated";
+
+export function notifyPendingReviewUpdated() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(PENDING_REVIEW_EVENT));
+  }
+}

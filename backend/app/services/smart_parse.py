@@ -1,11 +1,38 @@
+import base64
+import json
+import logging
 import re
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
+import httpx
+
 from app.core.config import settings
 from app.models.transaction import TransactionSource, TransactionType
 from app.schemas.smart_parse import SmartParseDraft
+
+logger = logging.getLogger(__name__)
+
+GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
+GEMINI_TIMEOUT_SECONDS = 25.0
+EXTRACTION_PROMPT = (
+    "You are SnapLedger's financial transaction extractor. "
+    "Extract a single transaction from the provided bank/UPI SMS, receipt image, or PDF. "
+    "Return ONLY valid JSON matching this schema:\n"
+    "{\n"
+    '  "title": "short merchant or payer name (max 150 chars)",\n'
+    '  "amount": 0.00,\n'
+    '  "currency": "INR",\n'
+    '  "type": "expense" or "income",\n'
+    '  "category": one of ["Food & Dining", "Software", "Travel", "Bills", "Income", "Other"],\n'
+    '  "transaction_date": "YYYY-MM-DD",\n'
+    '  "notes": "short reference like A/c mask, UPI ref, or GST note (max 500 chars) or null",\n'
+    '  "ai_confidence": number between 0.0 and 1.0\n'
+    "}\n"
+    f"If the date is missing, use {date.today().isoformat()}. "
+    "If amount cannot be determined, return 0.00 and lower ai_confidence."
+)
 
 MERCHANT_RULES: list[tuple[str, str, str, TransactionType | None]] = [
     # Food & Dining
@@ -197,12 +224,109 @@ def _parse_with_heuristics(raw_text: str, source: TransactionSource) -> SmartPar
     )
 
 
-def _parse_with_llm(raw_text: str, source: TransactionSource) -> SmartParseDraft | None:
-    """Extension hook for plugging in an LLM provider (e.g. Gemini/OpenAI) via AI_API_KEY."""
+def _coerce_llm_draft(raw_json: str, source: TransactionSource) -> SmartParseDraft | None:
+    try:
+        data = json.loads(raw_json)
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(data, dict):
+        return None
+
+    try:
+        raw_amount = str(data.get("amount", "0")).replace(",", "").strip()
+        amount = Decimal(raw_amount).quantize(Decimal("0.01"))
+        if amount < 0:
+            amount = abs(amount)
+    except InvalidOperation:
+        amount = Decimal("0.00")
+
+    raw_type = str(data.get("type", "expense")).strip().lower()
+    tx_type = TransactionType.INCOME if raw_type == "income" else TransactionType.EXPENSE
+
+    raw_date = str(data.get("transaction_date", "")).strip()
+    try:
+        tx_date = date.fromisoformat(raw_date)
+    except ValueError:
+        tx_date = date.today()
+
+    title = str(data.get("title") or "Unrecognized Merchant").strip()[:150]
+    category = str(
+        data.get("category") or ("Income" if tx_type == TransactionType.INCOME else "Other")
+    ).strip()[:60]
+    currency = str(data.get("currency") or "INR").strip().upper()[:3]
+    if len(currency) != 3:
+        currency = "INR"
+
+    raw_notes = data.get("notes")
+    notes = str(raw_notes).strip()[:500] if raw_notes else None
+
+    try:
+        confidence = float(data.get("ai_confidence", 0.75))
+    except (TypeError, ValueError):
+        confidence = 0.75
+    confidence = round(max(0.0, min(1.0, confidence)), 2)
+
+    return SmartParseDraft(
+        title=title or "Unrecognized Merchant",
+        amount=amount,
+        currency=currency,
+        type=tx_type,
+        category=category,
+        transaction_date=tx_date,
+        notes=notes,
+        source=source,
+        ai_confidence=confidence,
+    )
+
+
+def _call_gemini(
+    parts: list[dict[str, object]], source: TransactionSource
+) -> SmartParseDraft | None:
     if not settings.AI_API_KEY:
         return None
-    # Returning None falls back to deterministic heuristics until a provider SDK is wired up.
-    return None
+
+    url = f"{GEMINI_API_BASE}/{settings.AI_MODEL}:generateContent"
+    payload = {
+        "contents": [{"role": "user", "parts": parts}],
+        "generationConfig": {
+            "temperature": 0.1,
+            "responseMimeType": "application/json",
+        },
+    }
+
+    try:
+        with httpx.Client(timeout=GEMINI_TIMEOUT_SECONDS) as client:
+            response = client.post(
+                url,
+                headers={"x-goog-api-key": settings.AI_API_KEY},
+                json=payload,
+            )
+            response.raise_for_status()
+            body = response.json()
+    except (httpx.HTTPError, ValueError) as exc:
+        logger.warning("Gemini Smart Parse failed; falling back to heuristics: %s", exc)
+        return None
+
+    candidates = body.get("candidates")
+    if not isinstance(candidates, list) or not candidates:
+        return None
+    content = candidates[0].get("content", {})
+    response_parts = content.get("parts", [])
+    if not isinstance(response_parts, list) or not response_parts:
+        return None
+    text_output = response_parts[0].get("text")
+    if not isinstance(text_output, str) or not text_output.strip():
+        return None
+
+    return _coerce_llm_draft(text_output.strip(), source)
+
+
+def _parse_with_llm(raw_text: str, source: TransactionSource) -> SmartParseDraft | None:
+    parts: list[dict[str, object]] = [
+        {"text": EXTRACTION_PROMPT},
+        {"text": f"Input text:\n{raw_text}"},
+    ]
+    return _call_gemini(parts, source)
 
 
 def parse_text(
@@ -221,6 +345,21 @@ def parse_receipt(filename: str, content_type: str, content: bytes) -> SmartPars
         if decoded:
             return parse_text(decoded, source=TransactionSource.RECEIPT_AI)
 
+    if settings.AI_API_KEY:
+        encoded = base64.b64encode(content).decode("ascii")
+        parts: list[dict[str, object]] = [
+            {"text": EXTRACTION_PROMPT},
+            {
+                "inline_data": {
+                    "mime_type": content_type,
+                    "data": encoded,
+                }
+            },
+        ]
+        llm_draft = _call_gemini(parts, source=TransactionSource.RECEIPT_AI)
+        if llm_draft is not None:
+            return llm_draft
+
     stem = Path(filename or "receipt").stem
     cleaned_title = re.sub(r"[_-]+", " ", stem).strip() or "Uploaded Receipt"
     size_kb = max(1, round(len(content) / 1024))
@@ -234,7 +373,7 @@ def parse_receipt(filename: str, content_type: str, content: bytes) -> SmartPars
         transaction_date=date.today(),
         notes=(
             f"Uploaded file: {filename or 'receipt'} ({size_kb} KB). "
-            "OCR/LLM key not configured — please enter or verify the details."
+            "Could not extract details automatically — please enter or verify manually."
         )[:500],
         source=TransactionSource.RECEIPT_AI,
         ai_confidence=0.42,

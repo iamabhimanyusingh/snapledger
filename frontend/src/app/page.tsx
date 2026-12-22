@@ -1,17 +1,17 @@
 "use client";
 
-import { ArrowDownLeft, ArrowUpRight, Clock, Sparkles } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Clock, Landmark } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
+import {
+  buildMonthlyCashFlow,
+  CashFlowChart,
+} from "@/components/dashboard/CashFlowChart";
 import {
   buildCategoryBreakdown,
   CategoryChart,
 } from "@/components/dashboard/CategoryChart";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
-import {
-  InvoiceSummary,
-  type InvoiceStatusTotals,
-} from "@/components/dashboard/InvoiceSummary";
 import { KpiCard } from "@/components/dashboard/KpiCard";
 import { RecentTransactions } from "@/components/dashboard/RecentTransactions";
 import { ErrorAlert } from "@/components/ui/ErrorAlert";
@@ -30,6 +30,7 @@ import { formatCurrencyWhole } from "@/lib/utils/format";
 export default function DashboardPage() {
   const [transactions, setTransactions] = useState<TransactionRead[]>([]);
   const [invoices, setInvoices] = useState<InvoiceRead[]>([]);
+  const [referenceDate, setReferenceDate] = useState<Date | null>(null);
   const [loading, setLoading] = useState(true);
   const [errors, setErrors] = useState<string[]>([]);
 
@@ -50,6 +51,7 @@ export default function DashboardPage() {
         if (cancelled) {
           return;
         }
+        setReferenceDate(new Date());
 
         const nextErrors: string[] = [];
 
@@ -91,14 +93,9 @@ export default function DashboardPage() {
   const metrics = useMemo(() => {
     let totalSpend = 0;
     let totalIncome = 0;
-    let needsReviewCount = 0;
     const expensesByCategory = new Map<string, number>();
 
     for (const tx of transactions) {
-      if (!tx.is_verified) {
-        needsReviewCount += 1;
-      }
-
       if (tx.type === "income") {
         totalIncome += tx.amount;
       } else {
@@ -108,23 +105,18 @@ export default function DashboardPage() {
       }
     }
 
-    const invoiceTotals: InvoiceStatusTotals = {
-      draft: { amount: 0, count: 0 },
-      sent: { amount: 0, count: 0 },
-      paid: { amount: 0, count: 0 },
-      overdue: { amount: 0, count: 0 },
-    };
+    const netCashFlow = totalIncome - totalSpend;
 
+    let pendingInvoicesAmount = 0;
+    let pendingInvoicesCount = 0;
     for (const inv of invoices) {
-      invoiceTotals[inv.status].amount += inv.amount;
-      invoiceTotals[inv.status].count += 1;
+      if (inv.status === "sent" || inv.status === "overdue") {
+        pendingInvoicesAmount += inv.amount;
+        pendingInvoicesCount += 1;
+      }
     }
 
-    const pendingInvoicesAmount =
-      invoiceTotals.sent.amount + invoiceTotals.overdue.amount;
-    const pendingInvoicesCount =
-      invoiceTotals.sent.count + invoiceTotals.overdue.count;
-
+    const cashFlowTrend = buildMonthlyCashFlow(transactions, referenceDate);
     const categoryBreakdown = buildCategoryBreakdown(expensesByCategory);
     const recentTransactions = transactions.slice(
       0,
@@ -134,14 +126,14 @@ export default function DashboardPage() {
     return {
       totalSpend,
       totalIncome,
-      needsReviewCount,
-      invoiceTotals,
+      netCashFlow,
       pendingInvoicesAmount,
       pendingInvoicesCount,
+      cashFlowTrend,
       categoryBreakdown,
       recentTransactions,
     };
-  }, [transactions, invoices]);
+  }, [transactions, invoices, referenceDate]);
 
   return (
     <>
@@ -172,25 +164,37 @@ export default function DashboardPage() {
           </div>
         ) : null}
 
-        {/* Top Row: 4 Equal KPI Cards */}
+        {/* Top Row: 4 Equal KPI Cards matching design */}
         <section
           aria-label={DASHBOARD_KPI_COPY.sectionAriaLabel}
           className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
         >
-          <KpiCard
-            label={DASHBOARD_KPI_COPY.totalSpend.label}
-            value={formatCurrencyWhole(metrics.totalSpend)}
-            icon={<ArrowUpRight className="h-4 w-4" aria-hidden="true" />}
-            tone="danger"
-            hint={DASHBOARD_KPI_COPY.totalSpend.hint}
-            loading={loading}
-          />
           <KpiCard
             label={DASHBOARD_KPI_COPY.totalIncome.label}
             value={formatCurrencyWhole(metrics.totalIncome)}
             icon={<ArrowDownLeft className="h-4 w-4" aria-hidden="true" />}
             tone="success"
             hint={DASHBOARD_KPI_COPY.totalIncome.hint}
+            loading={loading}
+          />
+          <KpiCard
+            label={DASHBOARD_KPI_COPY.totalExpenses.label}
+            value={formatCurrencyWhole(metrics.totalSpend)}
+            icon={<ArrowUpRight className="h-4 w-4" aria-hidden="true" />}
+            tone="danger"
+            hint={DASHBOARD_KPI_COPY.totalExpenses.hint}
+            loading={loading}
+          />
+          <KpiCard
+            label={DASHBOARD_KPI_COPY.netCashFlow.label}
+            value={formatCurrencyWhole(metrics.netCashFlow)}
+            icon={<Landmark className="h-4 w-4" aria-hidden="true" />}
+            tone="indigo"
+            hint={
+              metrics.netCashFlow >= 0
+                ? DASHBOARD_KPI_COPY.netCashFlow.positiveHint
+                : DASHBOARD_KPI_COPY.netCashFlow.negativeHint
+            }
             loading={loading}
           />
           <KpiCard
@@ -203,29 +207,19 @@ export default function DashboardPage() {
             href={DASHBOARD_KPI_COPY.pendingInvoices.href}
             loading={loading}
           />
-          <KpiCard
-            label={DASHBOARD_KPI_COPY.needsReview.label}
-            value={String(metrics.needsReviewCount)}
-            icon={<Sparkles className="h-4 w-4" aria-hidden="true" />}
-            tone="indigo"
-            badgeText={`${metrics.needsReviewCount} ${DASHBOARD_KPI_COPY.needsReview.badgeSuffix}`}
-            hint={DASHBOARD_KPI_COPY.needsReview.hint}
-            href={DASHBOARD_KPI_COPY.needsReview.href}
-            loading={loading}
-          />
         </section>
 
-        {/* Middle Row: Spending by Category + Invoice Snapshot */}
+        {/* Middle Row: 65/35 Split (Cash Flow Trend + Spending by Category) */}
         <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          <div className="lg:col-span-7">
+          <div className="lg:col-span-8">
+            <CashFlowChart data={metrics.cashFlowTrend} loading={loading} />
+          </div>
+          <div className="lg:col-span-4">
             <CategoryChart
               data={metrics.categoryBreakdown.items}
               totalSpend={metrics.categoryBreakdown.total}
               loading={loading}
             />
-          </div>
-          <div className="lg:col-span-5">
-            <InvoiceSummary totals={metrics.invoiceTotals} loading={loading} />
           </div>
         </section>
 

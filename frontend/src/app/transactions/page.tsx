@@ -11,7 +11,10 @@ import { Button } from "@/components/ui/Button";
 import { ErrorAlert } from "@/components/ui/ErrorAlert";
 import { Pagination } from "@/components/ui/Pagination";
 import { API_CONFIG, API_ERRORS } from "@/lib/constants/api";
-import { BRAND_CONFIG } from "@/lib/constants/navigation";
+import {
+  BRAND_CONFIG,
+  notifyPendingReviewUpdated,
+} from "@/lib/constants/navigation";
 import {
   DELETE_CONFIRM_COPY,
   TRANSACTION_FILTER_COPY,
@@ -185,6 +188,7 @@ export default function TransactionsPage() {
       setDrawerOpen(false);
       setOffset(0);
       await fetchTransactions();
+      notifyPendingReviewUpdated();
     } catch (err) {
       setDrawerError(
         err instanceof Error ? err.message : API_ERRORS.saveTransactionFailed,
@@ -198,6 +202,7 @@ export default function TransactionsPage() {
       await updateTransaction(id, payload);
       setDrawerOpen(false);
       await fetchTransactions();
+      notifyPendingReviewUpdated();
     } catch (err) {
       setDrawerError(
         err instanceof Error ? err.message : API_ERRORS.saveTransactionFailed,
@@ -217,6 +222,7 @@ export default function TransactionsPage() {
     setError(null);
     try {
       await deleteTransaction(transaction.id);
+      notifyPendingReviewUpdated();
       if (items.length === 1 && offset > 0) {
         setOffset(Math.max(0, offset - API_CONFIG.defaultPageSize));
       } else {

@@ -1,7 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
+import {
+  computeInvoiceTotals,
+  InvoiceDetailPreview,
+} from "@/components/invoices/InvoiceDetailPreview";
 import { InvoiceDrawer } from "@/components/invoices/InvoiceDrawer";
 import { InvoiceHeader } from "@/components/invoices/InvoiceHeader";
 import { InvoiceSummaryStrip } from "@/components/invoices/InvoiceSummaryStrip";
@@ -27,10 +31,81 @@ import {
   markInvoicePaid,
   updateInvoice,
 } from "@/lib/services/invoices";
+import { formatCurrencyWhole, formatFullDate } from "@/lib/utils/format";
+
+function openPrintableInvoice(invoice: InvoiceRead) {
+  const { items, subtotal, taxAmount, grandTotal } =
+    computeInvoiceTotals(invoice);
+  const taxRate = invoice.tax_rate ?? 0;
+
+  const rowsHtml = items
+    .map(
+      (item) => `
+      <tr>
+        <td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;">${item.description}</td>
+        <td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;text-align:right;">${item.qty}</td>
+        <td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;text-align:right;">${formatCurrencyWhole(item.rate, invoice.currency)}</td>
+        <td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:600;">${formatCurrencyWhole(item.qty * item.rate, invoice.currency)}</td>
+      </tr>`,
+    )
+    .join("");
+
+  const win = window.open("", "_blank", "width=820,height=900");
+  if (!win) {
+    return;
+  }
+
+  win.document.write(`<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>${invoice.invoice_number} — SnapLedger</title>
+  </head>
+  <body style="font-family:Inter,system-ui,sans-serif;color:#0f172a;padding:40px;max-width:720px;margin:0 auto;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:32px;">
+      <div>
+        <h1 style="margin:0;font-size:22px;color:#4f46e5;">SnapLedger</h1>
+        <p style="margin:4px 0 0;color:#64748b;font-size:13px;">Invoice ${invoice.invoice_number}</p>
+      </div>
+      <div style="text-align:right;font-size:13px;color:#475569;">
+        <div><strong>Issue Date:</strong> ${formatFullDate(invoice.issue_date)}</div>
+        <div><strong>Due Date:</strong> ${formatFullDate(invoice.due_date)}</div>
+        <div><strong>Status:</strong> ${invoice.status.toUpperCase()}</div>
+      </div>
+    </div>
+    <div style="margin-bottom:24px;padding:16px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;">
+      <div style="font-size:11px;text-transform:uppercase;color:#64748b;margin-bottom:4px;">Billed To</div>
+      <div style="font-size:15px;font-weight:600;">${invoice.client_name}</div>
+      ${invoice.client_email ? `<div style="font-size:13px;color:#475569;">${invoice.client_email}</div>` : ""}
+      ${invoice.client_address ? `<div style="font-size:13px;color:#64748b;">${invoice.client_address}</div>` : ""}
+      ${invoice.client_gstin ? `<div style="font-size:12px;color:#64748b;font-family:monospace;">GSTIN: ${invoice.client_gstin}</div>` : ""}
+    </div>
+    <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:24px;">
+      <thead>
+        <tr style="background:#f8fafc;border-bottom:2px solid #e2e8f0;text-align:left;color:#64748b;">
+          <th style="padding:10px 12px;">Description</th>
+          <th style="padding:10px 12px;text-align:right;">Qty</th>
+          <th style="padding:10px 12px;text-align:right;">Rate</th>
+          <th style="padding:10px 12px;text-align:right;">Line Total</th>
+        </tr>
+      </thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+    <div style="margin-left:auto;max-width:260px;font-size:13px;">
+      <div style="display:flex;justify-content:space-between;padding:4px 0;"><span style="color:#64748b;">Subtotal</span><span>${formatCurrencyWhole(subtotal, invoice.currency)}</span></div>
+      <div style="display:flex;justify-content:space-between;padding:4px 0;"><span style="color:#64748b;">GST / Tax (${taxRate}%)</span><span>${formatCurrencyWhole(taxAmount, invoice.currency)}</span></div>
+      <div style="display:flex;justify-content:space-between;padding:10px 0;margin-top:6px;border-top:2px solid #e2e8f0;font-size:16px;font-weight:700;"><span>Grand Total</span><span>${formatCurrencyWhole(grandTotal, invoice.currency)}</span></div>
+    </div>
+    <script>window.onload = function(){ window.print(); }</script>
+  </body>
+</html>`);
+  win.document.close();
+}
 
 export default function InvoicesPage() {
   const [items, setItems] = useState<InvoiceRead[]>([]);
   const [total, setTotal] = useState(0);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -47,6 +122,13 @@ export default function InvoicesPage() {
   );
   const [drawerError, setDrawerError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+
+  const selectedInvoice = useMemo(() => {
+    if (items.length === 0) {
+      return null;
+    }
+    return items.find((item) => item.id === selectedId) ?? items[0];
+  }, [items, selectedId]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -144,8 +226,9 @@ export default function InvoicesPage() {
   const handleCreate = async (payload: InvoiceCreate) => {
     setDrawerError(null);
     try {
-      await createInvoice(payload);
+      const created = await createInvoice(payload);
       setDrawerOpen(false);
+      setSelectedId(created.id);
       setOffset(0);
       await fetchInvoices();
     } catch (err) {
@@ -165,6 +248,23 @@ export default function InvoicesPage() {
       setDrawerError(
         err instanceof Error ? err.message : API_ERRORS.saveInvoiceFailed,
       );
+    }
+  };
+
+  const handleMarkSent = async (invoice: InvoiceRead) => {
+    setBusyId(invoice.id);
+    setError(null);
+    try {
+      await updateInvoice(invoice.id, { status: "sent" });
+      await fetchInvoices();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : API_ERRORS.updateInvoiceStatusFailed,
+      );
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -197,6 +297,9 @@ export default function InvoicesPage() {
     setError(null);
     try {
       await deleteInvoice(invoice.id);
+      if (selectedId === invoice.id) {
+        setSelectedId(null);
+      }
       if (items.length === 1 && offset > 0) {
         setOffset(Math.max(0, offset - API_CONFIG.invoicesPageSize));
       } else {
@@ -248,9 +351,12 @@ export default function InvoicesPage() {
         >
           <InvoiceTable
             items={items}
+            selectedId={selectedInvoice?.id ?? null}
             loading={loading}
             busyId={busyId}
+            onSelect={(invoice) => setSelectedId(invoice.id)}
             onMarkPaid={handleMarkPaid}
+            onDownloadPdf={openPrintableInvoice}
             onEdit={openEditDrawer}
             onDelete={handleDelete}
             onCreateClick={openCreateDrawer}
@@ -263,6 +369,16 @@ export default function InvoicesPage() {
             disabled={loading}
           />
         </section>
+
+        {selectedInvoice ? (
+          <InvoiceDetailPreview
+            invoice={selectedInvoice}
+            busy={busyId === selectedInvoice.id}
+            onMarkSent={handleMarkSent}
+            onMarkPaid={handleMarkPaid}
+            onDownloadPdf={openPrintableInvoice}
+          />
+        ) : null}
       </main>
 
       <InvoiceDrawer

@@ -92,12 +92,34 @@ export const INVOICE_TABLE_HEADERS = {
 } as const;
 
 export const INVOICE_ACTION_LABELS = {
+  viewAriaPrefix: "View invoice",
+  downloadAriaPrefix: "Download PDF for",
   markPaid: "Mark Paid",
   alreadyPaid: "Paid",
   markPaidAriaPrefix: "Mark",
   markPaidAriaSuffix: "as paid",
   editAriaPrefix: "Edit invoice",
   deleteAriaPrefix: "Delete invoice",
+} as const;
+
+export const INVOICE_PREVIEW_COPY = {
+  sectionAriaLabel: "Selected Invoice Detail Preview",
+  title: "Invoice Detail Preview",
+  markAsSent: "Mark as Sent",
+  markAsPaid: "Mark as Paid",
+  downloadPdf: "Download PDF",
+  billedTo: "Billed To",
+  gstinPrefix: "GSTIN:",
+  issueDate: "Issue Date",
+  dueDate: "Due Date",
+  descriptionHeader: "Description",
+  qtyHeader: "Qty",
+  rateHeader: "Rate",
+  lineTotalHeader: "Line Total",
+  defaultLineDescription: "Professional services",
+  subtotal: "Subtotal",
+  taxPrefix: "GST / Tax",
+  grandTotal: "Grand Total",
 } as const;
 
 export const INVOICE_EMPTY_STATE_COPY = {
@@ -136,6 +158,26 @@ export const INVOICE_FORM_FIELDS = {
   clientEmail: {
     label: "Client Email (optional)",
     placeholder: "billing@company.com",
+  },
+  clientAddress: {
+    label: "Client Address (optional)",
+    placeholder: "Indiranagar, Bengaluru 560038",
+  },
+  clientGstin: {
+    label: "GSTIN (optional)",
+    placeholder: "e.g. 29AABCF1234D1Z5",
+  },
+  taxRate: {
+    label: "GST / Tax (%)",
+    placeholder: "18",
+  },
+  lineItems: {
+    label: "Line Items (optional)",
+    addButton: "Add Line Item",
+    descriptionPlaceholder: "Item or service description",
+    qtyPlaceholder: "Qty",
+    ratePlaceholder: "Rate",
+    removeAria: "Remove line item",
   },
   amount: {
     label: "Amount",

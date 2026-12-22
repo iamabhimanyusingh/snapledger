@@ -15,6 +15,7 @@ import {
   type TransactionSourceValue,
   type TransactionTypeValue,
 } from "@/lib/constants/transactions";
+import { useCategories } from "@/lib/hooks/useCategories";
 import {
   transactionCreateSchema,
   transactionUpdateSchema,
@@ -25,11 +26,6 @@ import {
 import { toIsoDateString } from "@/lib/utils/format";
 
 export const TRANSACTION_FORM_ID = "transaction-drawer-form";
-
-const CATEGORY_SELECT_OPTIONS = TRANSACTION_CATEGORIES.map((category) => ({
-  value: category,
-  label: category,
-}));
 
 export interface TransactionFormProps {
   mode: "create" | "edit";
@@ -48,6 +44,11 @@ export function TransactionForm({
   onUpdate,
   onSubmittingChange,
 }: TransactionFormProps) {
+  const { categoryNames } = useCategories(TRANSACTION_CATEGORIES);
+  const categoryOptions = categoryNames.map((name) => ({
+    value: name,
+    label: name,
+  }));
   const [type, setType] = useState<TransactionTypeValue>(
     initialData?.type ?? "expense",
   );
@@ -186,7 +187,7 @@ export function TransactionForm({
           id="tx-category"
           label={FORM_FIELDS.category.label}
           placeholder={FORM_FIELDS.category.placeholder}
-          options={CATEGORY_SELECT_OPTIONS}
+          options={categoryOptions}
           value={category}
           onChange={(event) => setCategory(event.target.value)}
           error={fieldErrors.category}

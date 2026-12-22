@@ -17,7 +17,6 @@ import { Button } from "@/components/ui/Button";
 import {
   PARSE_INPUT_COPY,
   RECEIPT_UPLOAD_CONSTRAINTS,
-  SAMPLE_SMS_ITEMS,
   type SmartParseMode,
 } from "@/lib/constants/smart-parse";
 import { cn } from "@/lib/utils/format";
@@ -197,26 +196,6 @@ export function ParseInputPanel({
               }}
               className="w-full resize-none rounded-lg border border-border bg-surface-subtle p-3.5 text-sm leading-relaxed text-on-surface tabular-nums placeholder:text-on-surface-subtle transition-colors duration-150 focus:border-primary focus:bg-surface focus:outline-none focus:ring-1 focus:ring-primary"
             />
-
-            {/* Clickable Sample Chips */}
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-medium text-on-surface-subtle">
-                {PARSE_INPUT_COPY.samplesLabel}:
-              </span>
-              {SAMPLE_SMS_ITEMS.map((sample) => (
-                <button
-                  key={sample.id}
-                  type="button"
-                  onClick={() => {
-                    setLocalError(null);
-                    onRawTextChange(sample.text);
-                  }}
-                  className="rounded-full border border-border bg-surface-subtle px-3 py-1 text-xs font-medium text-on-surface-muted transition-colors duration-150 hover:border-primary/40 hover:bg-primary-container hover:text-on-primary-container cursor-pointer"
-                >
-                  {sample.label}
-                </button>
-              ))}
-            </div>
           </div>
         ) : (
           <div role="tabpanel" className="flex flex-col gap-3">

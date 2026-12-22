@@ -1,3 +1,5 @@
+"use client";
+
 import { Calendar, Search } from "lucide-react";
 
 import { Input } from "@/components/ui/Input";
@@ -12,17 +14,7 @@ import {
   type DateRangePresetValue,
   type TransactionTypeFilterValue,
 } from "@/lib/constants/transactions";
-
-const CATEGORY_FILTER_OPTIONS = [
-  {
-    value: TRANSACTION_FILTER_COPY.allCategoriesValue,
-    label: TRANSACTION_FILTER_COPY.allCategoriesLabel,
-  },
-  ...TRANSACTION_CATEGORIES.map((category) => ({
-    value: category,
-    label: category,
-  })),
-];
+import { useCategories } from "@/lib/hooks/useCategories";
 
 export interface TransactionFiltersProps {
   search: string;
@@ -45,6 +37,19 @@ export function TransactionFilters({
   dateRange,
   onDateRangeChange,
 }: TransactionFiltersProps) {
+  const { categoryNames } = useCategories(TRANSACTION_CATEGORIES);
+
+  const categoryOptions = [
+    {
+      value: TRANSACTION_FILTER_COPY.allCategoriesValue,
+      label: TRANSACTION_FILTER_COPY.allCategoriesLabel,
+    },
+    ...categoryNames.map((name) => ({
+      value: name,
+      label: name,
+    })),
+  ];
+
   return (
     <section
       aria-label={TRANSACTIONS_PAGE_COPY.filtersAriaLabel}
@@ -71,7 +76,7 @@ export function TransactionFilters({
             hideLabel
             value={category}
             onChange={(event) => onCategoryChange(event.target.value)}
-            options={CATEGORY_FILTER_OPTIONS}
+            options={categoryOptions}
           />
         </div>
 
