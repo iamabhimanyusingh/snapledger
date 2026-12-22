@@ -14,6 +14,7 @@ export const API_ENDPOINTS = {
   invoiceById: (id: string) => `/api/v1/invoices/${id}`,
   smartParseText: "/api/v1/smart-parse/text",
   smartParseReceipt: "/api/v1/smart-parse/receipt",
+  health: "/health",
 } as const;
 
 export const API_ERRORS = {
@@ -30,4 +31,6 @@ export const API_ERRORS = {
   deleteInvoiceFailed: "Failed to delete invoice.",
   smartParseFailed: "Failed to extract transaction details.",
   verifyTransactionFailed: "Failed to verify transaction.",
+  exportTransactionsFailed: "Failed to export transactions CSV.",
+  exportInvoicesFailed: "Failed to export invoices CSV.",
 } as const;

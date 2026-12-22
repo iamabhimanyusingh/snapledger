@@ -1,4 +1,6 @@
+import { INVOICE_CSV_CONFIG } from "@/lib/constants/settings";
 import { CSV_CONFIG, SOURCE_DISPLAY } from "@/lib/constants/transactions";
+import type { InvoiceRead } from "@/lib/schemas/invoice";
 import type { TransactionRead } from "@/lib/schemas/transaction";
 
 function escapeCsvCell(value: string | number | null | undefined): string {
@@ -8,6 +10,20 @@ function escapeCsvCell(value: string | number | null | undefined): string {
     return `"${stringValue.replace(/"/g, '""')}"`;
   }
   return stringValue;
+}
+
+function triggerCsvDownload(filename: string, lines: string[]): void {
+  const blob = new Blob([lines.join("\n")], {
+    type: "text/csv;charset=utf-8;",
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 }
 
 export function exportTransactionsToCsv(rows: TransactionRead[]): void {
@@ -29,15 +45,28 @@ export function exportTransactionsToCsv(rows: TransactionRead[]): void {
     ),
   ];
 
-  const blob = new Blob([lines.join("\n")], {
-    type: "text/csv;charset=utf-8;",
-  });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = CSV_CONFIG.filename;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  triggerCsvDownload(CSV_CONFIG.filename, lines);
+}
+
+export function exportInvoicesToCsv(rows: InvoiceRead[]): void {
+  const lines = [
+    INVOICE_CSV_CONFIG.headers.map(escapeCsvCell).join(","),
+    ...rows.map((row) =>
+      [
+        row.invoice_number,
+        row.client_name,
+        row.client_email ?? "",
+        row.issue_date,
+        row.due_date,
+        row.status,
+        row.currency,
+        row.amount.toFixed(2),
+        row.description ?? "",
+      ]
+        .map(escapeCsvCell)
+        .join(","),
+    ),
+  ];
+
+  triggerCsvDownload(INVOICE_CSV_CONFIG.filename, lines);
 }
