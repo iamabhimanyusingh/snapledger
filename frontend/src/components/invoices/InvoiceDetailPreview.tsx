@@ -8,6 +8,7 @@ import {
 } from "@/lib/constants/invoices";
 import type { InvoiceLineItem, InvoiceRead } from "@/lib/schemas/invoice";
 import { formatCurrencyWhole, formatFullDate } from "@/lib/utils/format";
+import { NumberValues } from "@/lib/constants/numbers";
 
 export interface InvoiceDetailPreviewProps {
   invoice: InvoiceRead;
@@ -18,21 +19,25 @@ export interface InvoiceDetailPreviewProps {
 }
 
 export function getInvoiceLineItems(invoice: InvoiceRead): InvoiceLineItem[] {
-  if (invoice.line_items && invoice.line_items.length > 0) {
+  if (invoice.line_items && invoice.line_items.length > NumberValues.zero) {
     return invoice.line_items;
   }
 
-  const taxMultiplier = 1 + (invoice.tax_rate || 0) / 100;
+  const taxMultiplier =
+    NumberValues.one +
+    (invoice.tax_rate || NumberValues.zero) / NumberValues.oneHundred;
   const subtotal =
-    taxMultiplier > 0 ? invoice.amount / taxMultiplier : invoice.amount;
+    taxMultiplier > NumberValues.zero
+      ? invoice.amount / taxMultiplier
+      : invoice.amount;
 
   return [
     {
       description:
         invoice.description?.trim() ||
         INVOICE_PREVIEW_COPY.defaultLineDescription,
-      qty: 1,
-      rate: Number(subtotal.toFixed(2)),
+      qty: NumberValues.one,
+      rate: Number(subtotal.toFixed(NumberValues.two)),
     },
   ];
 }
@@ -44,11 +49,14 @@ export function computeInvoiceTotals(invoice: InvoiceRead): {
   grandTotal: number;
 } {
   const items = getInvoiceLineItems(invoice);
-  const taxRate = invoice.tax_rate ?? 0;
+  const taxRate = invoice.tax_rate ?? NumberValues.zero;
 
-  if (invoice.line_items && invoice.line_items.length > 0) {
-    const subtotal = items.reduce((sum, item) => sum + item.qty * item.rate, 0);
-    const taxAmount = (subtotal * taxRate) / 100;
+  if (invoice.line_items && invoice.line_items.length > NumberValues.zero) {
+    const subtotal = items.reduce(
+      (sum, item) => sum + item.qty * item.rate,
+      NumberValues.zero,
+    );
+    const taxAmount = (subtotal * taxRate) / NumberValues.oneHundred;
     return {
       items,
       subtotal,
@@ -58,7 +66,10 @@ export function computeInvoiceTotals(invoice: InvoiceRead): {
   }
 
   const grandTotal = invoice.amount;
-  const subtotal = taxRate > 0 ? grandTotal / (1 + taxRate / 100) : grandTotal;
+  const subtotal =
+    taxRate > NumberValues.zero
+      ? grandTotal / (NumberValues.one + taxRate / NumberValues.oneHundred)
+      : grandTotal;
   const taxAmount = grandTotal - subtotal;
 
   return { items, subtotal, taxAmount, grandTotal };
@@ -74,7 +85,7 @@ export function InvoiceDetailPreview({
   const statusMeta = INVOICE_STATUS_DISPLAY[invoice.status];
   const isSent = invoice.status === "sent";
   const isPaid = invoice.status === "paid";
-  const taxRate = invoice.tax_rate ?? 0;
+  const taxRate = invoice.tax_rate ?? NumberValues.zero;
   const { items, subtotal, taxAmount, grandTotal } =
     computeInvoiceTotals(invoice);
 

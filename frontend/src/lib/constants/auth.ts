@@ -59,7 +59,7 @@ export const REGISTER_COPY = {
   title: "Create your account",
   subtitle: "Start tracking your income, expenses, and invoices in minutes.",
   nameLabel: "Full Name",
-  namePlaceholder: "e.g. Aarav Mehta",
+  namePlaceholder: "e.g. John Doe",
   emailLabel: "Email",
   emailPlaceholder: "you@domain.com",
   passwordLabel: "Password",

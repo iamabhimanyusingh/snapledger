@@ -23,6 +23,7 @@ import {
 } from "@/lib/constants/transactions";
 import type { TransactionRead } from "@/lib/schemas/transaction";
 import { cn, formatCurrencyAmount, formatShortDate } from "@/lib/utils/format";
+import { NumberValues } from "@/lib/constants/numbers";
 
 export interface RecentTransactionsProps {
   items: TransactionRead[];
@@ -83,7 +84,7 @@ export function RecentTransactions({
             ),
           )}
         </div>
-      ) : items.length === 0 ? (
+      ) : items.length === NumberValues.zero ? (
         <EmptyState
           icon={<ReceiptText className="h-6 w-6" aria-hidden="true" />}
           title={RECENT_TRANSACTIONS_COPY.emptyTitle}

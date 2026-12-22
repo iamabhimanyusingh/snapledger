@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { BUDGET_CARD_COPY, CURRENCY_OPTIONS } from "@/lib/constants/settings";
 import type { SettingsRead, SettingsUpdate } from "@/lib/schemas/settings";
 import { formatCurrencyWhole } from "@/lib/utils/format";
+import { NumberValues } from "@/lib/constants/numbers";
 
 export interface MonthlyBudgetCardProps {
   settings: SettingsRead | null;
@@ -40,7 +41,7 @@ export function MonthlyBudgetCard({
   onSave,
 }: MonthlyBudgetCardProps) {
   const [currency, setCurrency] = useState(
-    settings?.default_currency ?? CURRENCY_OPTIONS[0].value,
+    settings?.default_currency ?? CURRENCY_OPTIONS[NumberValues.zero].value,
   );
   const [limitInput, setLimitInput] = useState(
     settings?.monthly_budget ? String(settings.monthly_budget) : "",
@@ -49,12 +50,16 @@ export function MonthlyBudgetCard({
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
-  const currentSpend = settings?.current_month_spend ?? 0;
+  const currentSpend = settings?.current_month_spend ?? NumberValues.zero;
   const parsedLimit = Number(limitInput.replace(/[^0-9.]/g, ""));
-  const hasValidLimit = Number.isFinite(parsedLimit) && parsedLimit > 0;
+  const hasValidLimit =
+    Number.isFinite(parsedLimit) && parsedLimit > NumberValues.zero;
   const percentage = hasValidLimit
-    ? Math.min(100, Math.round((currentSpend / parsedLimit) * 100))
-    : 0;
+    ? Math.min(
+        NumberValues.oneHundred,
+        Math.round((currentSpend / parsedLimit) * NumberValues.oneHundred),
+      )
+    : NumberValues.zero;
   const isOverBudget = hasValidLimit && currentSpend > parsedLimit;
   const symbol = getCurrencySymbol(currency);
 
@@ -75,7 +80,7 @@ export function MonthlyBudgetCard({
         monthly_budget: limitInput.trim() ? parsedLimit : null,
       });
       setSaved(true);
-      window.setTimeout(() => setSaved(false), 3000);
+      window.setTimeout(() => setSaved(false), NumberValues.threeThousand);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save settings.");
     } finally {
@@ -178,8 +183,8 @@ export function MonthlyBudgetCard({
                 className="h-2.5 w-full overflow-hidden rounded-full bg-surface-muted"
                 role="progressbar"
                 aria-valuenow={percentage}
-                aria-valuemin={0}
-                aria-valuemax={100}
+                aria-valuemin={NumberValues.zero}
+                aria-valuemax={NumberValues.oneHundred}
                 aria-label="Monthly spending limit usage"
               >
                 <div

@@ -9,6 +9,7 @@ import {
   type InvoiceStatus,
   type InvoiceUpdate,
 } from "@/lib/schemas/invoice";
+import { NumberValues } from "@/lib/constants/numbers";
 
 export interface ListInvoicesParams {
   user_id?: string;
@@ -28,7 +29,7 @@ export async function listInvoices(
       status: params.status,
       search: params.search,
       limit: params.limit ?? API_CONFIG.invoicesPageSize,
-      offset: params.offset ?? 0,
+      offset: params.offset ?? NumberValues.zero,
     },
   });
 

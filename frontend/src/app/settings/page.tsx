@@ -10,6 +10,7 @@ import { MonthlyBudgetCard } from "@/components/settings/MonthlyBudgetCard";
 import { PreferencesCard } from "@/components/settings/PreferencesCard";
 import { ProfileSettingsCard } from "@/components/settings/ProfileSettingsCard";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorAlert } from "@/components/ui/ErrorAlert";
 import { API_ERRORS } from "@/lib/constants/api";
 import { BRAND_CONFIG } from "@/lib/constants/navigation";
@@ -50,6 +51,7 @@ export default function SettingsPage() {
     null,
   );
   const [drawerError, setDrawerError] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<CategoryRead | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const fetchCategories = useCallback(async () => {
@@ -147,18 +149,20 @@ export default function SettingsPage() {
     }
   };
 
-  const handleDeleteCategory = async (category: CategoryRead) => {
-    const confirmed = window.confirm(
-      `${CATEGORIES_CARD_COPY.deleteConfirmPrefix} "${category.name}"${CATEGORIES_CARD_COPY.deleteConfirmSuffix}`,
-    );
-    if (!confirmed) {
+  const handleDeleteCategory = (category: CategoryRead) => {
+    setPendingDelete(category);
+  };
+
+  const confirmDeleteCategory = async () => {
+    if (!pendingDelete) {
       return;
     }
-
+    const category = pendingDelete;
     setDeletingId(category.id);
     setError(null);
     try {
       await deleteCategory(category.id);
+      setPendingDelete(null);
       setCategories((prev) => prev.filter((item) => item.id !== category.id));
     } catch (err) {
       setError(
@@ -272,7 +276,10 @@ export default function SettingsPage() {
         {activeTab === "profile" ? (
           <div className="flex flex-col gap-5">
             <ProfileSettingsCard />
-            <PreferencesCard />
+            <PreferencesCard
+              settings={settings}
+              onSaveSettings={handleSaveSettings}
+            />
             <DataExportCard />
           </div>
         ) : null}
@@ -286,6 +293,20 @@ export default function SettingsPage() {
         onClose={closeDrawer}
         onCreate={handleCreateCategory}
         onUpdate={handleUpdateCategory}
+      />
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title="Delete Category"
+        description={
+          pendingDelete
+            ? `${CATEGORIES_CARD_COPY.deleteConfirmPrefix} "${pendingDelete.name}"${CATEGORIES_CARD_COPY.deleteConfirmSuffix}`
+            : ""
+        }
+        confirmLabel={deletingId ? "Deleting..." : "Delete"}
+        busy={deletingId !== null}
+        onConfirm={() => void confirmDeleteCategory()}
+        onCancel={() => setPendingDelete(null)}
       />
     </>
   );

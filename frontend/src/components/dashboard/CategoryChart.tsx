@@ -12,6 +12,7 @@ import {
   DASHBOARD_HEADER_COPY,
 } from "@/lib/constants/dashboard";
 import { formatCurrencyWhole } from "@/lib/utils/format";
+import { NumberValues } from "@/lib/constants/numbers";
 
 export interface CategoryBreakdownItem {
   category: string;
@@ -34,11 +35,11 @@ interface CustomTooltipProps {
 }
 
 function CategoryTooltip({ active, payload }: CustomTooltipProps) {
-  if (!active || !payload || payload.length === 0) {
+  if (!active || !payload || payload.length === NumberValues.zero) {
     return null;
   }
 
-  const item = payload[0]?.payload;
+  const item = payload[NumberValues.zero]?.payload;
   if (!item) {
     return null;
   }
@@ -56,7 +57,7 @@ function CategoryTooltip({ active, payload }: CustomTooltipProps) {
       <p className="mt-1 font-semibold text-on-surface tabular-nums">
         {formatCurrencyWhole(item.amount)}{" "}
         <span className="font-normal text-on-surface-subtle">
-          ({item.percentage.toFixed(1)}%)
+          ({item.percentage.toFixed(NumberValues.one)}%)
         </span>
       </p>
     </div>
@@ -67,15 +68,21 @@ export function buildCategoryBreakdown(
   expensesByCategory: Map<string, number>,
 ): { items: CategoryBreakdownItem[]; total: number } {
   const entries = Array.from(expensesByCategory.entries()).sort(
-    (a, b) => b[1] - a[1],
+    (a, b) => b[NumberValues.one] - a[NumberValues.one],
   );
-  const total = entries.reduce((sum, [, amount]) => sum + amount, 0);
+  const total = entries.reduce(
+    (sum, [, amount]) => sum + amount,
+    NumberValues.zero,
+  );
 
   const items: CategoryBreakdownItem[] = entries.map(
     ([category, amount], index) => ({
       category,
       amount,
-      percentage: total > 0 ? (amount / total) * 100 : 0,
+      percentage:
+        total > NumberValues.zero
+          ? (amount / total) * NumberValues.oneHundred
+          : NumberValues.zero,
       color: CATEGORY_CHART_COLORS[index % CATEGORY_CHART_COLORS.length],
     }),
   );
@@ -100,10 +107,10 @@ export function CategoryChart({
       </header>
 
       {loading ? (
-        <div className="flex flex-col items-center gap-5 py-3 sm:flex-row">
+        <div className="flex flex-col items-center gap-4 py-2">
           <Skeleton className="h-44 w-44 shrink-0 rounded-full" />
-          <div className="flex w-full flex-1 flex-col gap-3">
-            {Array.from({ length: 4 }, (_, index) => (
+          <div className="flex w-full flex-col gap-2.5">
+            {Array.from({ length: NumberValues.four }, (_, index) => (
               <div
                 key={index}
                 className="flex items-center justify-between gap-3"
@@ -114,7 +121,7 @@ export function CategoryChart({
             ))}
           </div>
         </div>
-      ) : data.length === 0 ? (
+      ) : data.length === NumberValues.zero ? (
         <EmptyState
           icon={<PieChartIcon className="h-6 w-6" aria-hidden="true" />}
           title={CATEGORY_CHART_COPY.emptyTitle}
@@ -183,7 +190,7 @@ export function CategoryChart({
                     {formatCurrencyWhole(entry.amount)}
                   </span>
                   <span className="w-10 text-right text-on-surface-subtle">
-                    {entry.percentage.toFixed(0)}%
+                    {entry.percentage.toFixed(NumberValues.zero)}%
                   </span>
                 </span>
               </li>

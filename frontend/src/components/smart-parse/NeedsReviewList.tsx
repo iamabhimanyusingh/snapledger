@@ -13,6 +13,7 @@ import {
 } from "@/lib/constants/transactions";
 import type { TransactionRead } from "@/lib/schemas/transaction";
 import { cn, formatCurrencyAmount, formatShortDate } from "@/lib/utils/format";
+import { NumberValues } from "@/lib/constants/numbers";
 
 export interface NeedsReviewListProps {
   items: TransactionRead[];
@@ -53,7 +54,7 @@ export function NeedsReviewList({
         </div>
         {!loading ? (
           <Badge
-            tone={items.length > 0 ? "warning" : "success"}
+            tone={items.length > NumberValues.zero ? "warning" : "success"}
             className="tabular-nums"
           >
             {items.length}
@@ -63,7 +64,7 @@ export function NeedsReviewList({
 
       {loading ? (
         <div className="divide-y divide-border-subtle">
-          {Array.from({ length: 2 }, (_, index) => (
+          {Array.from({ length: NumberValues.two }, (_, index) => (
             <div
               key={index}
               className="flex items-center justify-between gap-4 px-5 py-3.5"
@@ -76,7 +77,7 @@ export function NeedsReviewList({
             </div>
           ))}
         </div>
-      ) : items.length === 0 ? (
+      ) : items.length === NumberValues.zero ? (
         <EmptyState
           icon={
             <CheckCircle2 className="h-6 w-6 text-success" aria-hidden="true" />

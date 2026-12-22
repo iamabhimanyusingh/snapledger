@@ -24,6 +24,7 @@ import {
 } from "@/lib/constants/transactions";
 import type { TransactionRead } from "@/lib/schemas/transaction";
 import { cn, formatCurrencyAmount, formatShortDate } from "@/lib/utils/format";
+import { NumberValues } from "@/lib/constants/numbers";
 
 export interface TransactionTableProps {
   items: TransactionRead[];
@@ -99,7 +100,7 @@ function TransactionTableSkeleton() {
       </div>
 
       <div className="flex flex-col gap-2.5 p-4 md:hidden">
-        {rows.slice(0, 4).map((row) => (
+        {rows.slice(NumberValues.zero, NumberValues.four).map((row) => (
           <div
             key={row}
             className="rounded-xl border border-border bg-surface p-3.5 flex flex-col gap-2.5"
@@ -140,7 +141,7 @@ export function TransactionTable({
     return <TransactionTableSkeleton />;
   }
 
-  if (items.length === 0) {
+  if (items.length === NumberValues.zero) {
     return (
       <EmptyState
         icon={<ReceiptText className="h-6 w-6" aria-hidden="true" />}

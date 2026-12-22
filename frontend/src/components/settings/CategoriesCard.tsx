@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { CATEGORIES_CARD_COPY } from "@/lib/constants/settings";
 import type { CategoryRead } from "@/lib/schemas/settings";
+import { NumberValues } from "@/lib/constants/numbers";
 
 export interface CategoriesCardProps {
   items: CategoryRead[];
@@ -62,7 +63,7 @@ export function CategoriesCard({
 
       {loading ? (
         <ul className="divide-y divide-border-subtle">
-          {Array.from({ length: 5 }, (_, index) => (
+          {Array.from({ length: NumberValues.five }, (_, index) => (
             <li
               key={index}
               className="flex items-center justify-between gap-4 px-5 py-3.5 lg:px-6"
@@ -78,7 +79,7 @@ export function CategoriesCard({
             </li>
           ))}
         </ul>
-      ) : items.length === 0 ? (
+      ) : items.length === NumberValues.zero ? (
         <EmptyState
           icon={<Tag className="h-6 w-6" aria-hidden="true" />}
           title={CATEGORIES_CARD_COPY.emptyTitle}

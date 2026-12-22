@@ -20,6 +20,7 @@ import {
   type SmartParseMode,
 } from "@/lib/constants/smart-parse";
 import { cn } from "@/lib/utils/format";
+import { NumberValues } from "@/lib/constants/numbers";
 
 export interface ParseInputPanelProps {
   mode: SmartParseMode;
@@ -86,7 +87,7 @@ export function ParseInputPanel({
   const handleDrop = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     setDragging(false);
-    const file = event.dataTransfer.files?.[0] ?? null;
+    const file = event.dataTransfer.files?.[NumberValues.zero] ?? null;
     validateAndSelectFile(file);
   };
 
@@ -187,7 +188,7 @@ export function ParseInputPanel({
             </label>
             <textarea
               id="sms-input"
-              rows={6}
+              rows={NumberValues.six}
               value={rawText}
               placeholder={PARSE_INPUT_COPY.smsPlaceholder}
               onChange={(event) => {
@@ -229,7 +230,9 @@ export function ParseInputPanel({
                 type="file"
                 accept={RECEIPT_UPLOAD_CONSTRAINTS.accept}
                 onChange={(event) =>
-                  validateAndSelectFile(event.target.files?.[0] ?? null)
+                  validateAndSelectFile(
+                    event.target.files?.[NumberValues.zero] ?? null,
+                  )
                 }
                 className="hidden"
               />
@@ -254,7 +257,14 @@ export function ParseInputPanel({
                       {selectedFile.name}
                     </p>
                     <p className="text-xs text-on-surface-subtle tabular-nums">
-                      {Math.max(1, Math.round(selectedFile.size / 1024))} KB
+                      {Math.max(
+                        NumberValues.one,
+                        Math.round(
+                          selectedFile.size /
+                            NumberValues.oneThousandTwentyFour,
+                        ),
+                      )}{" "}
+                      KB
                     </p>
                   </div>
                 </div>

@@ -19,6 +19,7 @@ import {
 } from "@/lib/constants/dashboard";
 import type { TransactionRead } from "@/lib/schemas/transaction";
 import { formatCurrencyWhole } from "@/lib/utils/format";
+import { NumberValues } from "@/lib/constants/numbers";
 
 export interface MonthlyCashFlowPoint {
   key: string;
@@ -33,14 +34,14 @@ export interface CashFlowChartProps {
 }
 
 function formatCompactInr(value: number): string {
-  if (value === 0) {
+  if (value === NumberValues.zero) {
     return "₹0";
   }
-  if (value >= 100000) {
-    return `₹${(value / 100000).toFixed(value % 100000 === 0 ? 0 : 1)}L`;
+  if (value >= NumberValues.oneHundredThousand) {
+    return `₹${(value / NumberValues.oneHundredThousand).toFixed(value % NumberValues.oneHundredThousand === NumberValues.zero ? NumberValues.zero : NumberValues.one)}L`;
   }
-  if (value >= 1000) {
-    return `₹${Math.round(value / 1000)}k`;
+  if (value >= NumberValues.oneThousand) {
+    return `₹${Math.round(value / NumberValues.oneThousand)}k`;
   }
   return `₹${Math.round(value)}`;
 }
@@ -55,7 +56,7 @@ interface CustomTooltipProps {
 }
 
 function CashFlowTooltip({ active, label, payload }: CustomTooltipProps) {
-  if (!active || !payload || payload.length === 0) {
+  if (!active || !payload || payload.length === NumberValues.zero) {
     return null;
   }
 
@@ -76,7 +77,7 @@ function CashFlowTooltip({ active, label, payload }: CustomTooltipProps) {
             {CASH_FLOW_CHART_COPY.incomeLabel}
           </span>
           <span className="font-semibold text-on-surface tabular-nums">
-            {formatCurrencyWhole(incomeEntry?.value ?? 0)}
+            {formatCurrencyWhole(incomeEntry?.value ?? NumberValues.zero)}
           </span>
         </div>
         <div className="flex items-center justify-between gap-4">
@@ -89,7 +90,7 @@ function CashFlowTooltip({ active, label, payload }: CustomTooltipProps) {
             {CASH_FLOW_CHART_COPY.expenseLabel}
           </span>
           <span className="font-semibold text-on-surface tabular-nums">
-            {formatCurrencyWhole(expenseEntry?.value ?? 0)}
+            {formatCurrencyWhole(expenseEntry?.value ?? NumberValues.zero)}
           </span>
         </div>
       </div>
@@ -108,17 +109,33 @@ export function buildMonthlyCashFlow(
   const now = referenceDate;
   const buckets = new Map<string, MonthlyCashFlowPoint>();
 
-  for (let offset = monthsCount - 1; offset >= 0; offset -= 1) {
-    const date = new Date(now.getFullYear(), now.getMonth() - offset, 1);
-    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+  for (
+    let offset = monthsCount - NumberValues.one;
+    offset >= NumberValues.zero;
+    offset -= NumberValues.one
+  ) {
+    const date = new Date(
+      now.getFullYear(),
+      now.getMonth() - offset,
+      NumberValues.one,
+    );
+    const key = `${date.getFullYear()}-${String(date.getMonth() + NumberValues.one).padStart(NumberValues.two, "0")}`;
     const month = new Intl.DateTimeFormat("en-US", { month: "short" }).format(
       date,
     );
-    buckets.set(key, { key, month, income: 0, expense: 0 });
+    buckets.set(key, {
+      key,
+      month,
+      income: NumberValues.zero,
+      expense: NumberValues.zero,
+    });
   }
 
   for (const tx of transactions) {
-    const key = tx.transaction_date.slice(0, 7);
+    const key = tx.transaction_date.slice(
+      NumberValues.zero,
+      NumberValues.seven,
+    );
     const bucket = buckets.get(key);
     if (!bucket) {
       continue;
@@ -135,7 +152,8 @@ export function buildMonthlyCashFlow(
 
 export function CashFlowChart({ data, loading }: CashFlowChartProps) {
   const hasAnyData = data.some(
-    (point) => point.income > 0 || point.expense > 0,
+    (point) =>
+      point.income > NumberValues.zero || point.expense > NumberValues.zero,
   );
 
   return (
@@ -176,7 +194,7 @@ export function CashFlowChart({ data, loading }: CashFlowChartProps) {
 
       {loading ? (
         <div className="flex h-60 items-end justify-around gap-4 px-2 pt-4">
-          {Array.from({ length: 6 }, (_, index) => (
+          {Array.from({ length: NumberValues.six }, (_, index) => (
             <div key={index} className="flex items-end gap-1.5">
               <Skeleton className="h-32 w-5 rounded-t" />
               <Skeleton className="h-16 w-5 rounded-t" />

@@ -22,12 +22,13 @@ import {
   type InvoiceUpdate,
 } from "@/lib/schemas/invoice";
 import { toIsoDateString } from "@/lib/utils/format";
+import { NumberValues } from "@/lib/constants/numbers";
 
 export const INVOICE_FORM_ID = "invoice-drawer-form";
 
 function getDefaultDueDate(): string {
   const date = new Date();
-  date.setDate(date.getDate() + 14);
+  date.setDate(date.getDate() + NumberValues.fourteen);
   return toIsoDateString(date);
 }
 
@@ -121,15 +122,22 @@ export function InvoiceForm({
     const subtotal = items.reduce((sum, item) => {
       const q = Number(item.qty);
       const r = Number(item.rate);
-      if (Number.isFinite(q) && q > 0 && Number.isFinite(r) && r >= 0) {
+      if (
+        Number.isFinite(q) &&
+        q > NumberValues.zero &&
+        Number.isFinite(r) &&
+        r >= NumberValues.zero
+      ) {
         return sum + q * r;
       }
       return sum;
-    }, 0);
+    }, NumberValues.zero);
     const rate = Number(tax);
     const taxMultiplier =
-      Number.isFinite(rate) && rate >= 0 ? 1 + rate / 100 : 1;
-    return Number((subtotal * taxMultiplier).toFixed(2));
+      Number.isFinite(rate) && rate >= NumberValues.zero
+        ? NumberValues.one + rate / NumberValues.oneHundred
+        : NumberValues.one;
+    return Number((subtotal * taxMultiplier).toFixed(NumberValues.two));
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -140,12 +148,12 @@ export function InvoiceForm({
       .filter((item) => item.description.trim() && item.rate.trim())
       .map((item) => ({
         description: item.description.trim(),
-        qty: Number(item.qty) || 1,
-        rate: Number(item.rate) || 0,
+        qty: Number(item.qty) || NumberValues.one,
+        rate: Number(item.rate) || NumberValues.zero,
       }));
 
     const resolvedAmount =
-      cleanedItems.length > 0
+      cleanedItems.length > NumberValues.zero
         ? computeTotalFromItems(lineItems, taxRate)
         : amount;
 
@@ -156,13 +164,13 @@ export function InvoiceForm({
       client_address: clientAddress.trim() ? clientAddress.trim() : null,
       client_gstin: clientGstin.trim() ? clientGstin.trim() : null,
       amount: resolvedAmount,
-      tax_rate: taxRate.trim() ? Number(taxRate) : 0,
+      tax_rate: taxRate.trim() ? Number(taxRate) : NumberValues.zero,
       currency: currency.trim().toUpperCase(),
       status,
       issue_date: issueDate,
       due_date: dueDate,
       description: description.trim() ? description.trim() : null,
-      line_items: cleanedItems.length > 0 ? cleanedItems : null,
+      line_items: cleanedItems.length > NumberValues.zero ? cleanedItems : null,
     };
 
     const schema =
@@ -172,7 +180,7 @@ export function InvoiceForm({
     if (!parsed.success) {
       const nextErrors: Record<string, string> = {};
       for (const issue of parsed.error.issues) {
-        const key = String(issue.path[0] ?? "form");
+        const key = String(issue.path[NumberValues.zero] ?? "form");
         if (!nextErrors[key]) {
           nextErrors[key] = issue.message;
         }
@@ -298,7 +306,7 @@ export function InvoiceForm({
           id="inv-currency"
           label={INVOICE_FORM_FIELDS.currency.label}
           placeholder={INVOICE_FORM_FIELDS.currency.placeholder}
-          maxLength={3}
+          maxLength={NumberValues.three}
           value={currency}
           onChange={(event) => setCurrency(event.target.value.toUpperCase())}
           error={fieldErrors.currency}
@@ -404,8 +412,8 @@ export function InvoiceForm({
         </label>
         <textarea
           id="inv-description"
-          rows={2}
-          maxLength={1000}
+          rows={NumberValues.two}
+          maxLength={NumberValues.oneThousand}
           placeholder={INVOICE_FORM_FIELDS.description.placeholder}
           value={description}
           onChange={(event) => setDescription(event.target.value)}

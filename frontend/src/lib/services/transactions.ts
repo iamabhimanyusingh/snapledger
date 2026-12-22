@@ -10,6 +10,7 @@ import {
   type TransactionType,
   type TransactionUpdate,
 } from "@/lib/schemas/transaction";
+import { NumberValues } from "@/lib/constants/numbers";
 
 export interface ListTransactionsParams {
   user_id?: string;
@@ -37,7 +38,7 @@ export async function listTransactions(
       date_from: params.date_from,
       date_to: params.date_to,
       limit: params.limit ?? API_CONFIG.defaultPageSize,
-      offset: params.offset ?? 0,
+      offset: params.offset ?? NumberValues.zero,
     },
   });
 

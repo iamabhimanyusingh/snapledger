@@ -1,9 +1,11 @@
+import { NumberValues } from "@/lib/constants/numbers";
+
 export const API_CONFIG = {
   baseUrl: process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000",
-  defaultPageSize: 8,
-  invoicesPageSize: 10,
-  maxPageSize: 200,
-  searchDebounceMs: 300,
+  defaultPageSize: NumberValues.eight,
+  invoicesPageSize: NumberValues.ten,
+  maxPageSize: NumberValues.twoHundred,
+  searchDebounceMs: NumberValues.threeHundred,
 } as const;
 
 export const API_ENDPOINTS = {

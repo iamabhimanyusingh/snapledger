@@ -8,6 +8,7 @@ import {
 } from "@/lib/constants/invoices";
 import type { InvoiceRead } from "@/lib/schemas/invoice";
 import { cn, formatCurrencyWhole } from "@/lib/utils/format";
+import { NumberValues } from "@/lib/constants/numbers";
 
 export interface InvoiceSummaryStripProps {
   items: InvoiceRead[];
@@ -39,14 +40,14 @@ export function InvoiceSummaryStrip({ items }: InvoiceSummaryStripProps) {
   >(
     (acc, item) => {
       acc[item.status].amount += item.amount;
-      acc[item.status].count += 1;
+      acc[item.status].count += NumberValues.one;
       return acc;
     },
     {
-      draft: { amount: 0, count: 0 },
-      sent: { amount: 0, count: 0 },
-      paid: { amount: 0, count: 0 },
-      overdue: { amount: 0, count: 0 },
+      draft: { amount: NumberValues.zero, count: NumberValues.zero },
+      sent: { amount: NumberValues.zero, count: NumberValues.zero },
+      paid: { amount: NumberValues.zero, count: NumberValues.zero },
+      overdue: { amount: NumberValues.zero, count: NumberValues.zero },
     },
   );
 
@@ -59,7 +60,9 @@ export function InvoiceSummaryStrip({ items }: InvoiceSummaryStripProps) {
         const meta = INVOICE_STATUS_DISPLAY[status];
         const summary = totals[status];
         const unitLabel =
-          summary.count === 1 ? meta.singularUnit : meta.pluralUnit;
+          summary.count === NumberValues.one
+            ? meta.singularUnit
+            : meta.pluralUnit;
 
         return (
           <article

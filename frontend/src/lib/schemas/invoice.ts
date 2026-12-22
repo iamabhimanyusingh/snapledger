@@ -2,11 +2,16 @@ import { z } from "zod";
 
 import { INVOICE_VALIDATION_MESSAGES } from "@/lib/constants/invoices";
 import { CURRENCY_DEFAULTS } from "@/lib/constants/transactions";
+import { NumberValues } from "@/lib/constants/numbers";
 
 export const invoiceStatusSchema = z.enum(["draft", "sent", "paid", "overdue"]);
 
 export const invoiceLineItemSchema = z.object({
-  description: z.string().trim().min(1, "Description is required.").max(300),
+  description: z
+    .string()
+    .trim()
+    .min(NumberValues.one, "Description is required.")
+    .max(NumberValues.threeHundred),
   qty: z.coerce.number().finite().positive("Qty must be > 0."),
   rate: z.coerce.number().finite().nonnegative("Rate must be >= 0."),
 });
@@ -15,38 +20,69 @@ const invoiceBaseSchema = z.object({
   invoice_number: z
     .string()
     .trim()
-    .min(1, INVOICE_VALIDATION_MESSAGES.invoiceNumberRequired)
-    .max(50, INVOICE_VALIDATION_MESSAGES.invoiceNumberMaxLength),
+    .min(NumberValues.one, INVOICE_VALIDATION_MESSAGES.invoiceNumberRequired)
+    .max(
+      NumberValues.fifty,
+      INVOICE_VALIDATION_MESSAGES.invoiceNumberMaxLength,
+    ),
   client_name: z
     .string()
     .trim()
-    .min(1, INVOICE_VALIDATION_MESSAGES.clientNameRequired)
-    .max(150, INVOICE_VALIDATION_MESSAGES.clientNameMaxLength),
+    .min(NumberValues.one, INVOICE_VALIDATION_MESSAGES.clientNameRequired)
+    .max(
+      NumberValues.oneFifty,
+      INVOICE_VALIDATION_MESSAGES.clientNameMaxLength,
+    ),
   client_email: z
     .string()
     .trim()
-    .max(255, INVOICE_VALIDATION_MESSAGES.clientEmailMaxLength)
+    .max(
+      NumberValues.twoFiftyFive,
+      INVOICE_VALIDATION_MESSAGES.clientEmailMaxLength,
+    )
     .email(INVOICE_VALIDATION_MESSAGES.clientEmailInvalid)
     .nullable()
     .optional(),
-  client_address: z.string().trim().max(500).nullable().optional(),
-  client_gstin: z.string().trim().max(32).nullable().optional(),
+  client_address: z
+    .string()
+    .trim()
+    .max(NumberValues.fiveHundred)
+    .nullable()
+    .optional(),
+  client_gstin: z
+    .string()
+    .trim()
+    .max(NumberValues.thirtyTwo)
+    .nullable()
+    .optional(),
   amount: z.coerce
     .number()
     .finite(INVOICE_VALIDATION_MESSAGES.amountPositive)
     .positive(INVOICE_VALIDATION_MESSAGES.amountPositive),
-  tax_rate: z.coerce.number().finite().min(0).max(100).default(0),
+  tax_rate: z.coerce
+    .number()
+    .finite()
+    .min(NumberValues.zero)
+    .max(NumberValues.oneHundred)
+    .default(NumberValues.zero),
   currency: z
     .string()
     .trim()
-    .length(3, INVOICE_VALIDATION_MESSAGES.currencyLength)
+    .length(NumberValues.three, INVOICE_VALIDATION_MESSAGES.currencyLength)
     .default(CURRENCY_DEFAULTS.code),
   status: invoiceStatusSchema.default("draft"),
-  issue_date: z.string().min(1, INVOICE_VALIDATION_MESSAGES.issueDateRequired),
-  due_date: z.string().min(1, INVOICE_VALIDATION_MESSAGES.dueDateRequired),
+  issue_date: z
+    .string()
+    .min(NumberValues.one, INVOICE_VALIDATION_MESSAGES.issueDateRequired),
+  due_date: z
+    .string()
+    .min(NumberValues.one, INVOICE_VALIDATION_MESSAGES.dueDateRequired),
   description: z
     .string()
-    .max(1000, INVOICE_VALIDATION_MESSAGES.descriptionMaxLength)
+    .max(
+      NumberValues.oneThousand,
+      INVOICE_VALIDATION_MESSAGES.descriptionMaxLength,
+    )
     .nullable()
     .optional(),
   line_items: z.array(invoiceLineItemSchema).nullable().optional(),

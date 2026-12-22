@@ -1,5 +1,6 @@
 import { API_CONFIG, API_ERRORS } from "@/lib/constants/api";
 import { AUTH_CONFIG, PUBLIC_AUTH_ROUTES } from "@/lib/constants/auth";
+import { NumberValues } from "@/lib/constants/numbers";
 
 export class ApiError extends Error {
   status: number;
@@ -76,8 +77,12 @@ function extractErrorMessage(payload: unknown, fallback: string): string {
     if (typeof record.detail === "string") {
       return record.detail;
     }
-    if (Array.isArray(record.detail) && record.detail.length > 0) {
-      const first = record.detail[0] as Record<string, unknown> | undefined;
+    if (
+      Array.isArray(record.detail) &&
+      record.detail.length > NumberValues.zero
+    ) {
+      const first = record.detail[NumberValues.zero] as
+        Record<string, unknown> | undefined;
       if (first && typeof first.msg === "string") {
         return first.msg;
       }
@@ -126,14 +131,14 @@ export async function apiFetch<T>(
             : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError(API_ERRORS.networkError, 0);
+    throw new ApiError(API_ERRORS.networkError, NumberValues.zero);
   }
 
-  if (response.status === 401 && !skipAuthRedirect) {
+  if (response.status === NumberValues.fourHundredOne && !skipAuthRedirect) {
     handleUnauthorized();
   }
 
-  if (response.status === 204) {
+  if (response.status === NumberValues.twoHundredFour) {
     return undefined as T;
   }
 

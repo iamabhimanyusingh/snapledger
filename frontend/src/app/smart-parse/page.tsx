@@ -30,15 +30,17 @@ import {
   listTransactions,
   updateTransaction,
 } from "@/lib/services/transactions";
+import { NumberValues } from "@/lib/constants/numbers";
 
 export default function SmartParsePage() {
   const [mode, setMode] = useState<SmartParseMode>("sms");
   const [rawText, setRawText] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [fileResetTick, setFileResetTick] = useState(NumberValues.zero);
 
   const [extracting, setExtracting] = useState(false);
   const [draft, setDraft] = useState<SmartParseDraft | null>(null);
-  const [draftVersion, setDraftVersion] = useState(0);
+  const [draftVersion, setDraftVersion] = useState(NumberValues.zero);
   const [savingMode, setSavingMode] = useState<"verified" | "draft" | null>(
     null,
   );
@@ -55,7 +57,7 @@ export default function SmartParsePage() {
     try {
       const response = await listTransactions({
         limit: API_CONFIG.maxPageSize,
-        offset: 0,
+        offset: NumberValues.zero,
       });
       setPendingItems(response.items.filter((item) => !item.is_verified));
     } catch (err) {
@@ -72,7 +74,7 @@ export default function SmartParsePage() {
 
     listTransactions({
       limit: API_CONFIG.maxPageSize,
-      offset: 0,
+      offset: NumberValues.zero,
     })
       .then((response) => {
         if (!cancelled) {
@@ -115,7 +117,10 @@ export default function SmartParsePage() {
 
       if (extracted) {
         setDraft(extracted);
-        setDraftVersion((prev) => prev + 1);
+        setDraftVersion((prev) => prev + NumberValues.one);
+        setRawText("");
+        setSelectedFile(null);
+        setFileResetTick((prev) => prev + NumberValues.one);
       }
     } catch (err) {
       setError(
@@ -258,6 +263,7 @@ export default function SmartParsePage() {
         {/* 2-Column Split: Input Panel + HITL Review Form */}
         <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
           <ParseInputPanel
+            key={fileResetTick}
             mode={mode}
             onModeChange={setMode}
             rawText={rawText}

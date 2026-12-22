@@ -1,4 +1,5 @@
 import type { BadgeTone } from "@/lib/constants/transactions";
+import { NumberValues } from "@/lib/constants/numbers";
 
 export type SmartParseMode = "sms" | "receipt";
 
@@ -44,7 +45,10 @@ export const PARSE_INPUT_COPY = {
 } as const;
 
 export const RECEIPT_UPLOAD_CONSTRAINTS = {
-  maxBytes: 10 * 1024 * 1024,
+  maxBytes:
+    NumberValues.ten *
+    NumberValues.oneThousandTwentyFour *
+    NumberValues.oneThousandTwentyFour,
   accept: "image/*,application/pdf,text/plain",
 } as const;
 
@@ -102,14 +106,14 @@ export function getConfidenceMeta(confidence: number): {
   label: string;
   tone: BadgeTone;
 } {
-  const percent = Math.round(confidence * 100);
-  if (percent >= 80) {
+  const percent = Math.round(confidence * NumberValues.oneHundred);
+  if (percent >= NumberValues.eighty) {
     return {
       label: `${percent}% ${REVIEW_FORM_COPY.confidenceSuffix}`,
       tone: "success",
     };
   }
-  if (percent >= 55) {
+  if (percent >= NumberValues.fiftyFive) {
     return {
       label: `${percent}% ${REVIEW_FORM_COPY.confidenceSuffix}`,
       tone: "warning",

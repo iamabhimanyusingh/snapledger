@@ -4,6 +4,7 @@ import {
   CURRENCY_DEFAULTS,
   FORM_VALIDATION_MESSAGES,
 } from "@/lib/constants/transactions";
+import { NumberValues } from "@/lib/constants/numbers";
 
 export const transactionTypeSchema = z.enum(["expense", "income"]);
 export const transactionSourceSchema = z.enum([
@@ -21,28 +22,35 @@ const transactionBaseSchema = z.object({
   currency: z
     .string()
     .trim()
-    .length(3, FORM_VALIDATION_MESSAGES.currencyLength)
+    .length(NumberValues.three, FORM_VALIDATION_MESSAGES.currencyLength)
     .default(CURRENCY_DEFAULTS.code),
   merchant: z
     .string()
     .trim()
-    .min(1, FORM_VALIDATION_MESSAGES.merchantRequired)
-    .max(150, FORM_VALIDATION_MESSAGES.merchantMaxLength),
+    .min(NumberValues.one, FORM_VALIDATION_MESSAGES.merchantRequired)
+    .max(NumberValues.oneFifty, FORM_VALIDATION_MESSAGES.merchantMaxLength),
   category: z
     .string()
     .trim()
-    .min(1, FORM_VALIDATION_MESSAGES.categoryRequired)
-    .max(60),
-  transaction_date: z.string().min(1, FORM_VALIDATION_MESSAGES.dateRequired),
+    .min(NumberValues.one, FORM_VALIDATION_MESSAGES.categoryRequired)
+    .max(NumberValues.sixty),
+  transaction_date: z
+    .string()
+    .min(NumberValues.one, FORM_VALIDATION_MESSAGES.dateRequired),
   notes: z
     .string()
-    .max(500, FORM_VALIDATION_MESSAGES.notesMaxLength)
+    .max(NumberValues.fiveHundred, FORM_VALIDATION_MESSAGES.notesMaxLength)
     .nullable()
     .optional(),
   source: transactionSourceSchema.default("manual"),
   is_verified: z.boolean().default(true),
-  ai_confidence: z.number().min(0).max(1).nullable().optional(),
-  receipt_url: z.string().max(500).nullable().optional(),
+  ai_confidence: z
+    .number()
+    .min(NumberValues.zero)
+    .max(NumberValues.one)
+    .nullable()
+    .optional(),
+  receipt_url: z.string().max(NumberValues.fiveHundred).nullable().optional(),
 });
 
 export const transactionCreateSchema = transactionBaseSchema;

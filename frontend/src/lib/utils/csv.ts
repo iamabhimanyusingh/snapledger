@@ -2,6 +2,7 @@ import { INVOICE_CSV_CONFIG } from "@/lib/constants/settings";
 import { CSV_CONFIG, SOURCE_DISPLAY } from "@/lib/constants/transactions";
 import type { InvoiceRead } from "@/lib/schemas/invoice";
 import type { TransactionRead } from "@/lib/schemas/transaction";
+import { NumberValues } from "@/lib/constants/numbers";
 
 function escapeCsvCell(value: string | number | null | undefined): string {
   const stringValue =
@@ -37,7 +38,7 @@ export function exportTransactionsToCsv(rows: TransactionRead[]): void {
         row.category,
         SOURCE_DISPLAY[row.source].label,
         row.currency,
-        row.amount.toFixed(2),
+        row.amount.toFixed(NumberValues.two),
         row.notes ?? "",
       ]
         .map(escapeCsvCell)
@@ -60,7 +61,7 @@ export function exportInvoicesToCsv(rows: InvoiceRead[]): void {
         row.due_date,
         row.status,
         row.currency,
-        row.amount.toFixed(2),
+        row.amount.toFixed(NumberValues.two),
         row.description ?? "",
       ]
         .map(escapeCsvCell)

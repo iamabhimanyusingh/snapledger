@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/Input";
 import { API_ERRORS } from "@/lib/constants/api";
 import { AUTH_CONFIG, LOGIN_COPY } from "@/lib/constants/auth";
 import { loginSchema } from "@/lib/schemas/auth";
+import { NumberValues } from "@/lib/constants/numbers";
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -31,7 +32,7 @@ export default function LoginPage() {
     if (!parsed.success) {
       const nextErrors: Record<string, string> = {};
       for (const issue of parsed.error.issues) {
-        const key = String(issue.path[0] ?? "form");
+        const key = String(issue.path[NumberValues.zero] ?? "form");
         if (!nextErrors[key]) {
           nextErrors[key] = issue.message;
         }

@@ -2,7 +2,7 @@ export type SettingsTabValue = "profile" | "categories" | "budget";
 
 export const SETTINGS_STORAGE_KEYS = {
   profile: "snapledger_profile",
-  preferences: "snapledger_preferences",
+  avatar: "snapledger_profile_avatar",
 } as const;
 
 export const SETTINGS_PAGE_COPY = {
@@ -83,13 +83,13 @@ export const BUDGET_CARD_COPY = {
 
 export const PROFILE_CARD_COPY = {
   title: "Profile",
-  subtitle: "Authenticated account details loaded from your session.",
+  subtitle: "Manage your profile photo and account details.",
   nameLabel: "Full Name",
-  namePlaceholder: "e.g. Aarav Mehta",
+  namePlaceholder: "e.g. John Doe",
   roleLabel: "Role / Title",
   rolePlaceholder: "e.g. Freelance Designer",
   emailLabel: "Email Address",
-  emailPlaceholder: "e.g. aarav@snapledger.local",
+  emailPlaceholder: "e.g. john@snapledger.local",
   demoUserIdLabel: "Account ID",
   demoUserIdUnset: "Not signed in",
   saveButton: "Save Profile",

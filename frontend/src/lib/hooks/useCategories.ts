@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { listCategories } from "@/lib/services/settings";
 import type { CategoryRead } from "@/lib/schemas/settings";
+import { NumberValues } from "@/lib/constants/numbers";
 
 export function useCategories(fallbackNames: readonly string[] = []) {
   const [categories, setCategories] = useState<CategoryRead[]>([]);
@@ -33,7 +34,7 @@ export function useCategories(fallbackNames: readonly string[] = []) {
   }, []);
 
   const categoryNames = useMemo(() => {
-    if (categories.length > 0) {
+    if (categories.length > NumberValues.zero) {
       return categories.map((item) => item.name);
     }
     return [...fallbackNames];

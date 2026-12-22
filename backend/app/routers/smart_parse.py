@@ -1,6 +1,9 @@
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from sqlmodel import Session, select
 
+from app.core.database import get_session
 from app.core.deps import get_current_user
+from app.models.category import Category
 from app.models.transaction import TransactionSource
 from app.models.user import User
 from app.schemas.smart_parse import SmartParseDraft, SmartParseTextRequest
@@ -19,18 +22,37 @@ def _is_allowed_content_type(content_type: str | None) -> bool:
     return normalized.startswith("image/") or normalized in ALLOWED_EXACT_CONTENT_TYPES
 
 
+def _get_user_category_names(user: User, session: Session) -> list[str] | None:
+    stmt = (
+        select(Category.name).where(Category.user_id == user.id).order_by(Category.created_at.asc())
+    )
+    names = list(session.exec(stmt).all())
+    if not names:
+        return None
+    if "Other" not in names:
+        names.append("Other")
+    return names
+
+
 @router.post("/text", response_model=SmartParseDraft, status_code=status.HTTP_200_OK)
 def smart_parse_text(
     payload: SmartParseTextRequest,
-    _current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
 ):
-    return parse_text(payload.raw_text, source=TransactionSource.SMS_AI)
+    categories = _get_user_category_names(current_user, session)
+    return parse_text(
+        payload.raw_text,
+        source=TransactionSource.SMS_AI,
+        allowed_categories=categories,
+    )
 
 
 @router.post("/receipt", response_model=SmartParseDraft, status_code=status.HTTP_200_OK)
 async def smart_parse_receipt(
     file: UploadFile = File(...),
-    _current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
 ):
     if not _is_allowed_content_type(file.content_type):
         raise HTTPException(
@@ -50,8 +72,10 @@ async def smart_parse_receipt(
             detail="Uploaded file is empty.",
         )
 
+    categories = _get_user_category_names(current_user, session)
     return parse_receipt(
         filename=file.filename or "receipt",
         content_type=(file.content_type or "").split(";")[0].strip().lower(),
         content=content,
+        allowed_categories=categories,
     )

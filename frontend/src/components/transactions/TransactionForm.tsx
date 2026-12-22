@@ -24,6 +24,7 @@ import {
   type TransactionUpdate,
 } from "@/lib/schemas/transaction";
 import { toIsoDateString } from "@/lib/utils/format";
+import { NumberValues } from "@/lib/constants/numbers";
 
 export const TRANSACTION_FORM_ID = "transaction-drawer-form";
 
@@ -60,7 +61,7 @@ export function TransactionForm({
     initialData?.currency ?? CURRENCY_DEFAULTS.code,
   );
   const [category, setCategory] = useState(
-    initialData?.category ?? TRANSACTION_CATEGORIES[1],
+    initialData?.category ?? TRANSACTION_CATEGORIES[NumberValues.one],
   );
   const [transactionDate, setTransactionDate] = useState(
     initialData?.transaction_date ?? toIsoDateString(new Date()),
@@ -76,7 +77,7 @@ export function TransactionForm({
     if (nextType === "income" && category !== "Income") {
       setCategory("Income");
     } else if (nextType === "expense" && category === "Income") {
-      setCategory(TRANSACTION_CATEGORIES[1]);
+      setCategory(TRANSACTION_CATEGORIES[NumberValues.one]);
     }
   };
 
@@ -102,7 +103,7 @@ export function TransactionForm({
     if (!parsed.success) {
       const nextErrors: Record<string, string> = {};
       for (const issue of parsed.error.issues) {
-        const key = String(issue.path[0] ?? "form");
+        const key = String(issue.path[NumberValues.zero] ?? "form");
         if (!nextErrors[key]) {
           nextErrors[key] = issue.message;
         }
@@ -174,7 +175,7 @@ export function TransactionForm({
           id="tx-currency"
           label={FORM_FIELDS.currency.label}
           placeholder={FORM_FIELDS.currency.placeholder}
-          maxLength={3}
+          maxLength={NumberValues.three}
           value={currency}
           onChange={(event) => setCurrency(event.target.value.toUpperCase())}
           error={fieldErrors.currency}
@@ -223,8 +224,8 @@ export function TransactionForm({
         </label>
         <textarea
           id="tx-notes"
-          rows={3}
-          maxLength={500}
+          rows={NumberValues.three}
+          maxLength={NumberValues.fiveHundred}
           placeholder={FORM_FIELDS.notes.placeholder}
           value={notes}
           onChange={(event) => setNotes(event.target.value)}

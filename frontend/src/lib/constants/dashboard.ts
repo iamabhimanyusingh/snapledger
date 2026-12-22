@@ -1,7 +1,9 @@
+import { NumberValues } from "@/lib/constants/numbers";
+
 export const DASHBOARD_CONFIG = {
-  fetchLimit: 200,
-  recentTransactionsLimit: 6,
-  trendMonthsCount: 6,
+  fetchLimit: NumberValues.twoHundred,
+  recentTransactionsLimit: NumberValues.six,
+  trendMonthsCount: NumberValues.six,
 } as const;
 
 export const DASHBOARD_HEADER_COPY = {

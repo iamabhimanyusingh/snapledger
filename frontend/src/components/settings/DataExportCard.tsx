@@ -10,6 +10,7 @@ import { DATA_EXPORT_COPY, SETTINGS_PAGE_COPY } from "@/lib/constants/settings";
 import { listInvoices } from "@/lib/services/invoices";
 import { listTransactions } from "@/lib/services/transactions";
 import { exportInvoicesToCsv, exportTransactionsToCsv } from "@/lib/utils/csv";
+import { NumberValues } from "@/lib/constants/numbers";
 
 export function DataExportCard() {
   const [exportingTransactions, setExportingTransactions] = useState(false);
@@ -25,7 +26,7 @@ export function DataExportCard() {
     try {
       const response = await listTransactions({
         limit: API_CONFIG.maxPageSize,
-        offset: 0,
+        offset: NumberValues.zero,
       });
       exportTransactionsToCsv(response.items);
       setSuccessMessage(
@@ -50,7 +51,7 @@ export function DataExportCard() {
     try {
       const response = await listInvoices({
         limit: API_CONFIG.maxPageSize,
-        offset: 0,
+        offset: NumberValues.zero,
       });
       exportInvoicesToCsv(response.items);
       setSuccessMessage(

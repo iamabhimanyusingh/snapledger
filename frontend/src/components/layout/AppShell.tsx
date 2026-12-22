@@ -14,6 +14,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
+import { PROFILE_AVATAR_EVENT } from "@/components/settings/ProfileSettingsCard";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -32,8 +33,10 @@ import {
   PENDING_REVIEW_EVENT,
   type NavIconKey,
 } from "@/lib/constants/navigation";
+import { SETTINGS_STORAGE_KEYS } from "@/lib/constants/settings";
 import { listTransactions } from "@/lib/services/transactions";
 import { cn } from "@/lib/utils/format";
+import { NumberValues } from "@/lib/constants/numbers";
 
 const NAV_ICONS: Record<NavIconKey, ComponentType<{ className?: string }>> = {
   dashboard: LayoutDashboard,
@@ -52,13 +55,15 @@ function isNavItemActive(pathname: string, href: string): boolean {
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) {
+  if (parts.length === NumberValues.zero) {
     return AUTH_PROMPT_LABELS.initialsFallback;
   }
-  if (parts.length === 1) {
-    return parts[0].slice(0, 2).toUpperCase();
+  if (parts.length === NumberValues.one) {
+    return parts[NumberValues.zero]
+      .slice(NumberValues.zero, NumberValues.two)
+      .toUpperCase();
   }
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+  return `${parts[NumberValues.zero][NumberValues.zero]}${parts[parts.length - NumberValues.one][NumberValues.zero]}`.toUpperCase();
 }
 
 export interface AppShellProps {
@@ -68,14 +73,32 @@ export interface AppShellProps {
 export function AppShell({ children }: AppShellProps) {
   const pathname = usePathname();
   const { user, loading: authLoading, logout } = useAuth();
-  const [pendingReviewCount, setPendingReviewCount] = useState(0);
-  const [refreshTick, setRefreshTick] = useState(0);
+  const [pendingReviewCount, setPendingReviewCount] = useState(
+    NumberValues.zero,
+  );
+  const [refreshTick, setRefreshTick] = useState(NumberValues.zero);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
   const isAuthRoute = PUBLIC_AUTH_ROUTES.includes(pathname);
 
   useEffect(() => {
+    const syncAvatar = () => {
+      try {
+        setAvatarUrl(window.localStorage.getItem(SETTINGS_STORAGE_KEYS.avatar));
+      } catch {
+        setAvatarUrl(null);
+      }
+    };
+    Promise.resolve().then(syncAvatar);
+    window.addEventListener(PROFILE_AVATAR_EVENT, syncAvatar);
+    return () => {
+      window.removeEventListener(PROFILE_AVATAR_EVENT, syncAvatar);
+    };
+  }, []);
+
+  useEffect(() => {
     const handleRefresh = () => {
-      setRefreshTick((prev) => prev + 1);
+      setRefreshTick((prev) => prev + NumberValues.one);
     };
     window.addEventListener(PENDING_REVIEW_EVENT, handleRefresh);
     return () => {
@@ -85,12 +108,15 @@ export function AppShell({ children }: AppShellProps) {
 
   useEffect(() => {
     if (isAuthRoute || !user) {
-      Promise.resolve().then(() => setPendingReviewCount(0));
+      Promise.resolve().then(() => setPendingReviewCount(NumberValues.zero));
       return;
     }
 
     let cancelled = false;
-    listTransactions({ limit: API_CONFIG.maxPageSize, offset: 0 })
+    listTransactions({
+      limit: API_CONFIG.maxPageSize,
+      offset: NumberValues.zero,
+    })
       .then((response) => {
         if (!cancelled) {
           const count = response.items.filter(
@@ -101,7 +127,7 @@ export function AppShell({ children }: AppShellProps) {
       })
       .catch(() => {
         if (!cancelled) {
-          setPendingReviewCount(0);
+          setPendingReviewCount(NumberValues.zero);
         }
       });
 
@@ -138,7 +164,8 @@ export function AppShell({ children }: AppShellProps) {
               const Icon = NAV_ICONS[item.id];
               const isActive = isNavItemActive(pathname, item.href);
               const showBadge =
-                item.id === "smart-parse" && pendingReviewCount > 0;
+                item.id === "smart-parse" &&
+                pendingReviewCount > NumberValues.zero;
 
               return (
                 <Link
@@ -180,9 +207,18 @@ export function AppShell({ children }: AppShellProps) {
             </div>
           ) : user ? (
             <div className="flex items-center gap-3 rounded-lg p-2">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-container text-xs font-medium text-on-primary-container">
-                {getInitials(user.name)}
-              </div>
+              {avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={avatarUrl}
+                  alt={user.name}
+                  className="h-9 w-9 shrink-0 rounded-full border border-border object-cover"
+                />
+              ) : (
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-container text-xs font-medium text-on-primary-container">
+                  {getInitials(user.name)}
+                </div>
+              )}
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-on-surface">
                   {user.name}

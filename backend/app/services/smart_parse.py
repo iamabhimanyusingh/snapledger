@@ -16,23 +16,38 @@ logger = logging.getLogger(__name__)
 
 GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
 GEMINI_TIMEOUT_SECONDS = 25.0
-EXTRACTION_PROMPT = (
-    "You are SnapLedger's financial transaction extractor. "
-    "Extract a single transaction from the provided bank/UPI SMS, receipt image, or PDF. "
-    "Return ONLY valid JSON matching this schema:\n"
-    "{\n"
-    '  "title": "short merchant or payer name (max 150 chars)",\n'
-    '  "amount": 0.00,\n'
-    '  "currency": "INR",\n'
-    '  "type": "expense" or "income",\n'
-    '  "category": one of ["Food & Dining", "Software", "Travel", "Bills", "Income", "Other"],\n'
-    '  "transaction_date": "YYYY-MM-DD",\n'
-    '  "notes": "short reference like A/c mask, UPI ref, or GST note (max 500 chars) or null",\n'
-    '  "ai_confidence": number between 0.0 and 1.0\n'
-    "}\n"
-    f"If the date is missing, use {date.today().isoformat()}. "
-    "If amount cannot be determined, return 0.00 and lower ai_confidence."
-)
+DEFAULT_EXTRACTION_CATEGORIES = [
+    "Food & Dining",
+    "Travel",
+    "Bills & Utilities",
+    "Software & Tools",
+    "Freelance Income",
+    "Investments",
+    "Other",
+]
+
+
+def _build_extraction_prompt(allowed_categories: list[str] | None = None) -> str:
+    categories = allowed_categories or DEFAULT_EXTRACTION_CATEGORIES
+    categories_json = json.dumps(categories)
+    return (
+        "You are SnapLedger's financial transaction extractor. "
+        "Extract a single transaction from the provided bank/UPI SMS, receipt image, or PDF. "
+        "Return ONLY valid JSON matching this schema:\n"
+        "{\n"
+        '  "title": "short merchant or payer name (max 150 chars)",\n'
+        '  "amount": 0.00,\n'
+        '  "currency": "INR",\n'
+        '  "type": "expense" or "income",\n'
+        f'  "category": one of {categories_json},\n'
+        '  "transaction_date": "YYYY-MM-DD",\n'
+        '  "notes": "short reference like A/c mask, UPI ref, or GST note (max 500) or null",\n'
+        '  "ai_confidence": number between 0.0 and 1.0\n'
+        "}\n"
+        f"If the date is missing, use {date.today().isoformat()}. "
+        "If amount cannot be determined, return 0.00 and lower ai_confidence."
+    )
+
 
 MERCHANT_RULES: list[tuple[str, str, str, TransactionType | None]] = [
     # Food & Dining
@@ -321,9 +336,13 @@ def _call_gemini(
     return _coerce_llm_draft(text_output.strip(), source)
 
 
-def _parse_with_llm(raw_text: str, source: TransactionSource) -> SmartParseDraft | None:
+def _parse_with_llm(
+    raw_text: str,
+    source: TransactionSource,
+    allowed_categories: list[str] | None = None,
+) -> SmartParseDraft | None:
     parts: list[dict[str, object]] = [
-        {"text": EXTRACTION_PROMPT},
+        {"text": _build_extraction_prompt(allowed_categories)},
         {"text": f"Input text:\n{raw_text}"},
     ]
     return _call_gemini(parts, source)
@@ -332,23 +351,33 @@ def _parse_with_llm(raw_text: str, source: TransactionSource) -> SmartParseDraft
 def parse_text(
     raw_text: str,
     source: TransactionSource = TransactionSource.SMS_AI,
+    allowed_categories: list[str] | None = None,
 ) -> SmartParseDraft:
-    llm_draft = _parse_with_llm(raw_text, source)
+    llm_draft = _parse_with_llm(raw_text, source, allowed_categories)
     if llm_draft is not None:
         return llm_draft
     return _parse_with_heuristics(raw_text, source)
 
 
-def parse_receipt(filename: str, content_type: str, content: bytes) -> SmartParseDraft:
+def parse_receipt(
+    filename: str,
+    content_type: str,
+    content: bytes,
+    allowed_categories: list[str] | None = None,
+) -> SmartParseDraft:
     if content_type == "text/plain":
         decoded = content.decode("utf-8", errors="ignore").strip()
         if decoded:
-            return parse_text(decoded, source=TransactionSource.RECEIPT_AI)
+            return parse_text(
+                decoded,
+                source=TransactionSource.RECEIPT_AI,
+                allowed_categories=allowed_categories,
+            )
 
     if settings.AI_API_KEY:
         encoded = base64.b64encode(content).decode("ascii")
         parts: list[dict[str, object]] = [
-            {"text": EXTRACTION_PROMPT},
+            {"text": _build_extraction_prompt(allowed_categories)},
             {
                 "inline_data": {
                     "mime_type": content_type,

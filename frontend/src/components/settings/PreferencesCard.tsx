@@ -4,53 +4,52 @@ import { CheckCircle2, Moon, Sun } from "lucide-react";
 import { useState } from "react";
 
 import { useTheme } from "@/components/theme/ThemeProvider";
+import { ErrorAlert } from "@/components/ui/ErrorAlert";
 import { Select } from "@/components/ui/Select";
+import { API_ERRORS } from "@/lib/constants/api";
 import {
   CURRENCY_OPTIONS,
   PREFERENCES_CARD_COPY,
-  SETTINGS_STORAGE_KEYS,
 } from "@/lib/constants/settings";
+import type { SettingsRead, SettingsUpdate } from "@/lib/schemas/settings";
 import { cn } from "@/lib/utils/format";
+import { NumberValues } from "@/lib/constants/numbers";
 
-function loadStoredCurrency(): string {
-  if (typeof window === "undefined") {
-    return CURRENCY_OPTIONS[0].value;
-  }
-  try {
-    const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEYS.preferences);
-    if (!raw) {
-      return CURRENCY_OPTIONS[0].value;
-    }
-    const parsed = JSON.parse(raw) as { defaultCurrency?: string };
-    if (
-      parsed.defaultCurrency &&
-      CURRENCY_OPTIONS.some((option) => option.value === parsed.defaultCurrency)
-    ) {
-      return parsed.defaultCurrency;
-    }
-    return CURRENCY_OPTIONS[0].value;
-  } catch {
-    return CURRENCY_OPTIONS[0].value;
-  }
+export interface PreferencesCardProps {
+  settings: SettingsRead | null;
+  onSaveSettings: (payload: SettingsUpdate) => Promise<void>;
 }
 
-export function PreferencesCard() {
+export function PreferencesCard({
+  settings,
+  onSaveSettings,
+}: PreferencesCardProps) {
   const { theme, setTheme } = useTheme();
-  const [currency, setCurrency] = useState<string>(loadStoredCurrency);
+  const [saving, setSaving] = useState(false);
   const [currencySaved, setCurrencySaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleCurrencyChange = (nextCurrency: string) => {
-    setCurrency(nextCurrency);
+  const currency =
+    settings?.default_currency ?? CURRENCY_OPTIONS[NumberValues.zero].value;
+
+  const handleCurrencyChange = async (nextCurrency: string) => {
+    setError(null);
+    setCurrencySaved(false);
+    setSaving(true);
     try {
-      window.localStorage.setItem(
-        SETTINGS_STORAGE_KEYS.preferences,
-        JSON.stringify({ defaultCurrency: nextCurrency }),
+      await onSaveSettings({ default_currency: nextCurrency });
+      setCurrencySaved(true);
+      window.setTimeout(
+        () => setCurrencySaved(false),
+        NumberValues.twoThousandFiveHundred,
       );
-    } catch {
-      // Ignore storage errors.
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : API_ERRORS.saveSettingsFailed,
+      );
+    } finally {
+      setSaving(false);
     }
-    setCurrencySaved(true);
-    window.setTimeout(() => setCurrencySaved(false), 2500);
   };
 
   return (
@@ -68,6 +67,10 @@ export function PreferencesCard() {
       </header>
 
       <div className="flex flex-col gap-5 p-5 lg:p-6">
+        {error ? (
+          <ErrorAlert message={error} onDismiss={() => setError(null)} />
+        ) : null}
+
         {/* Appearance Selector */}
         <div>
           <span className="mb-2 block text-xs font-medium text-on-surface-muted">
@@ -138,14 +141,15 @@ export function PreferencesCard() {
           </div>
         </div>
 
-        {/* Default Currency */}
+        {/* Default Currency synced with Backend API */}
         <div className="max-w-sm">
           <Select
             id="settings-currency"
             label={PREFERENCES_CARD_COPY.currencyLabel}
             options={CURRENCY_OPTIONS}
             value={currency}
-            onChange={(event) => handleCurrencyChange(event.target.value)}
+            disabled={saving || !settings}
+            onChange={(event) => void handleCurrencyChange(event.target.value)}
           />
           {currencySaved ? (
             <p

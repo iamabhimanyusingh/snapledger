@@ -35,6 +35,7 @@ import {
   transactionCreateSchema,
   type TransactionCreate,
 } from "@/lib/schemas/transaction";
+import { NumberValues } from "@/lib/constants/numbers";
 
 export interface ParsedReviewFormProps {
   draft: SmartParseDraft | null;
@@ -54,19 +55,23 @@ export function ParsedReviewForm({
   onDiscard,
 }: ParsedReviewFormProps) {
   const { categoryNames } = useCategories(SMART_PARSE_CATEGORIES);
-  const categoryOptions = categoryNames.map((name) => ({
+  const effectiveCategoryNames =
+    draft?.category && !categoryNames.includes(draft.category)
+      ? [draft.category, ...categoryNames]
+      : categoryNames;
+  const categoryOptions = effectiveCategoryNames.map((name) => ({
     value: name,
     label: name,
   }));
   const [title, setTitle] = useState(draft?.title ?? "");
   const [amount, setAmount] = useState(
-    draft && draft.amount > 0 ? String(draft.amount) : "",
+    draft && draft.amount > NumberValues.zero ? String(draft.amount) : "",
   );
   const [type, setType] = useState<TransactionTypeValue>(
     draft?.type ?? "expense",
   );
   const [category, setCategory] = useState(
-    draft?.category ?? SMART_PARSE_CATEGORIES[0],
+    draft?.category ?? SMART_PARSE_CATEGORIES[NumberValues.zero],
   );
   const [transactionDate, setTransactionDate] = useState(
     draft?.transaction_date ?? "",
@@ -117,7 +122,7 @@ export function ParsedReviewForm({
     if (nextType === "income" && category !== "Income") {
       setCategory("Income");
     } else if (nextType === "expense" && category === "Income") {
-      setCategory(SMART_PARSE_CATEGORIES[0]);
+      setCategory(SMART_PARSE_CATEGORIES[NumberValues.zero]);
     }
   };
 
@@ -140,7 +145,7 @@ export function ParsedReviewForm({
     if (!parsed.success) {
       const nextErrors: Record<string, string> = {};
       for (const issue of parsed.error.issues) {
-        const key = String(issue.path[0] ?? "form");
+        const key = String(issue.path[NumberValues.zero] ?? "form");
         if (!nextErrors[key]) {
           nextErrors[key] = issue.message;
         }
@@ -257,8 +262,8 @@ export function ParsedReviewForm({
             </label>
             <textarea
               id="sp-notes"
-              rows={2}
-              maxLength={500}
+              rows={NumberValues.two}
+              maxLength={NumberValues.fiveHundred}
               placeholder={REVIEW_FORM_COPY.notesPlaceholder}
               value={notes}
               onChange={(event) => setNotes(event.target.value)}

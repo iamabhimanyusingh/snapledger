@@ -1,10 +1,13 @@
 import { z } from "zod";
 
 import { AUTH_VALIDATION_MESSAGES } from "@/lib/constants/auth";
+import { NumberValues } from "@/lib/constants/numbers";
 
 export const loginSchema = z.object({
   email: z.string().trim().email(AUTH_VALIDATION_MESSAGES.emailInvalid),
-  password: z.string().min(1, AUTH_VALIDATION_MESSAGES.passwordRequired),
+  password: z
+    .string()
+    .min(NumberValues.one, AUTH_VALIDATION_MESSAGES.passwordRequired),
 });
 
 export const registerSchema = z
@@ -12,16 +15,16 @@ export const registerSchema = z
     name: z
       .string()
       .trim()
-      .min(1, AUTH_VALIDATION_MESSAGES.nameRequired)
-      .max(120, AUTH_VALIDATION_MESSAGES.nameMaxLength),
+      .min(NumberValues.one, AUTH_VALIDATION_MESSAGES.nameRequired)
+      .max(NumberValues.oneTwenty, AUTH_VALIDATION_MESSAGES.nameMaxLength),
     email: z.string().trim().email(AUTH_VALIDATION_MESSAGES.emailInvalid),
     password: z
       .string()
-      .min(8, AUTH_VALIDATION_MESSAGES.passwordMinLength)
-      .max(128),
+      .min(NumberValues.eight, AUTH_VALIDATION_MESSAGES.passwordMinLength)
+      .max(NumberValues.oneTwentyEight),
     confirmPassword: z
       .string()
-      .min(1, AUTH_VALIDATION_MESSAGES.passwordRequired),
+      .min(NumberValues.one, AUTH_VALIDATION_MESSAGES.passwordRequired),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: AUTH_VALIDATION_MESSAGES.passwordsMismatch,
@@ -30,13 +33,13 @@ export const registerSchema = z
 
 export const userReadSchema = z.object({
   id: z.string().uuid(),
-  name: z.string().min(1),
+  name: z.string().min(NumberValues.one),
   email: z.string().email(),
   created_at: z.string(),
 });
 
 export const tokenResponseSchema = z.object({
-  access_token: z.string().min(1),
+  access_token: z.string().min(NumberValues.one),
   token_type: z.literal("bearer"),
   user: userReadSchema,
 });

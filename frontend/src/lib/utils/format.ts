@@ -3,6 +3,7 @@ import {
   type DateRangePresetValue,
   type TransactionTypeValue,
 } from "@/lib/constants/transactions";
+import { NumberValues } from "@/lib/constants/numbers";
 
 export function formatCurrencyAmount(
   amount: number,
@@ -17,8 +18,8 @@ export function formatCurrencyAmount(
   const formatted = new Intl.NumberFormat(CURRENCY_DEFAULTS.locale, {
     style: "currency",
     currency,
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    minimumFractionDigits: NumberValues.two,
+    maximumFractionDigits: NumberValues.two,
   }).format(Math.abs(amount));
 
   return `${prefix}${formatted}`;
@@ -54,15 +55,18 @@ export function formatCurrencyWhole(
   return new Intl.NumberFormat(CURRENCY_DEFAULTS.locale, {
     style: "currency",
     currency,
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
+    minimumFractionDigits: NumberValues.zero,
+    maximumFractionDigits: NumberValues.zero,
   }).format(amount);
 }
 
 export function toIsoDateString(date: Date): string {
   const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
+  const month = String(date.getMonth() + NumberValues.one).padStart(
+    NumberValues.two,
+    "0",
+  );
+  const day = String(date.getDate()).padStart(NumberValues.two, "0");
   return `${year}-${month}-${day}`;
 }
 
@@ -76,8 +80,12 @@ export function getDateRangeBounds(preset: DateRangePresetValue): {
 
   const now = new Date();
   if (preset === "current_month") {
-    const start = new Date(now.getFullYear(), now.getMonth(), 1);
-    const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    const start = new Date(now.getFullYear(), now.getMonth(), NumberValues.one);
+    const end = new Date(
+      now.getFullYear(),
+      now.getMonth() + NumberValues.one,
+      NumberValues.zero,
+    );
     return {
       date_from: toIsoDateString(start),
       date_to: toIsoDateString(end),
@@ -85,8 +93,12 @@ export function getDateRangeBounds(preset: DateRangePresetValue): {
   }
 
   if (preset === "last_month") {
-    const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const end = new Date(now.getFullYear(), now.getMonth(), 0);
+    const start = new Date(
+      now.getFullYear(),
+      now.getMonth() - NumberValues.one,
+      NumberValues.one,
+    );
+    const end = new Date(now.getFullYear(), now.getMonth(), NumberValues.zero);
     return {
       date_from: toIsoDateString(start),
       date_to: toIsoDateString(end),
@@ -94,7 +106,7 @@ export function getDateRangeBounds(preset: DateRangePresetValue): {
   }
 
   const start = new Date(now);
-  start.setDate(start.getDate() - 89);
+  start.setDate(start.getDate() - NumberValues.eightyNine);
   return {
     date_from: toIsoDateString(start),
     date_to: toIsoDateString(now),

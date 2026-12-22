@@ -26,6 +26,7 @@ import type { TransactionRead } from "@/lib/schemas/transaction";
 import { listInvoices } from "@/lib/services/invoices";
 import { listTransactions } from "@/lib/services/transactions";
 import { formatCurrencyWhole } from "@/lib/utils/format";
+import { NumberValues } from "@/lib/constants/numbers";
 
 export default function DashboardPage() {
   const [transactions, setTransactions] = useState<TransactionRead[]>([]);
@@ -40,11 +41,11 @@ export default function DashboardPage() {
     Promise.allSettled([
       listTransactions({
         limit: DASHBOARD_CONFIG.fetchLimit,
-        offset: 0,
+        offset: NumberValues.zero,
       }),
       listInvoices({
         limit: DASHBOARD_CONFIG.fetchLimit,
-        offset: 0,
+        offset: NumberValues.zero,
       }),
     ])
       .then(([txResult, invResult]) => {
@@ -91,8 +92,8 @@ export default function DashboardPage() {
   }, []);
 
   const metrics = useMemo(() => {
-    let totalSpend = 0;
-    let totalIncome = 0;
+    let totalSpend = NumberValues.zero;
+    let totalIncome = NumberValues.zero;
     const expensesByCategory = new Map<string, number>();
 
     for (const tx of transactions) {
@@ -100,26 +101,27 @@ export default function DashboardPage() {
         totalIncome += tx.amount;
       } else {
         totalSpend += tx.amount;
-        const current = expensesByCategory.get(tx.category) ?? 0;
+        const current =
+          expensesByCategory.get(tx.category) ?? NumberValues.zero;
         expensesByCategory.set(tx.category, current + tx.amount);
       }
     }
 
     const netCashFlow = totalIncome - totalSpend;
 
-    let pendingInvoicesAmount = 0;
-    let pendingInvoicesCount = 0;
+    let pendingInvoicesAmount = NumberValues.zero;
+    let pendingInvoicesCount = NumberValues.zero;
     for (const inv of invoices) {
       if (inv.status === "sent" || inv.status === "overdue") {
         pendingInvoicesAmount += inv.amount;
-        pendingInvoicesCount += 1;
+        pendingInvoicesCount += NumberValues.one;
       }
     }
 
     const cashFlowTrend = buildMonthlyCashFlow(transactions, referenceDate);
     const categoryBreakdown = buildCategoryBreakdown(expensesByCategory);
     const recentTransactions = transactions.slice(
-      0,
+      NumberValues.zero,
       DASHBOARD_CONFIG.recentTransactionsLimit,
     );
 
@@ -149,7 +151,7 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        {errors.length > 0 ? (
+        {errors.length > NumberValues.zero ? (
           <div className="flex flex-col gap-2">
             {errors.map((message, index) => (
               <ErrorAlert
@@ -191,7 +193,7 @@ export default function DashboardPage() {
             icon={<Landmark className="h-4 w-4" aria-hidden="true" />}
             tone="indigo"
             hint={
-              metrics.netCashFlow >= 0
+              metrics.netCashFlow >= NumberValues.zero
                 ? DASHBOARD_KPI_COPY.netCashFlow.positiveHint
                 : DASHBOARD_KPI_COPY.netCashFlow.negativeHint
             }

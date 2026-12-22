@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { PAGINATION_COPY } from "@/lib/constants/transactions";
 import { cn } from "@/lib/utils/format";
+import { NumberValues } from "@/lib/constants/numbers";
 
 export interface PaginationProps {
   total: number;
@@ -16,24 +17,30 @@ function getPageNumbers(
   currentPage: number,
   totalPages: number,
 ): Array<number | "ellipsis"> {
-  if (totalPages <= 5) {
-    return Array.from({ length: totalPages }, (_, index) => index + 1);
+  if (totalPages <= NumberValues.five) {
+    return Array.from(
+      { length: totalPages },
+      (_, index) => index + NumberValues.one,
+    );
   }
 
-  const pages: Array<number | "ellipsis"> = [1];
+  const pages: Array<number | "ellipsis"> = [NumberValues.one];
 
-  if (currentPage > 3) {
+  if (currentPage > NumberValues.three) {
     pages.push("ellipsis");
   }
 
-  const start = Math.max(2, currentPage - 1);
-  const end = Math.min(totalPages - 1, currentPage + 1);
+  const start = Math.max(NumberValues.two, currentPage - NumberValues.one);
+  const end = Math.min(
+    totalPages - NumberValues.one,
+    currentPage + NumberValues.one,
+  );
 
-  for (let page = start; page <= end; page += 1) {
+  for (let page = start; page <= end; page += NumberValues.one) {
     pages.push(page);
   }
 
-  if (currentPage < totalPages - 2) {
+  if (currentPage < totalPages - NumberValues.two) {
     pages.push("ellipsis");
   }
 
@@ -48,12 +55,21 @@ export function Pagination({
   onPageChange,
   disabled = false,
 }: PaginationProps) {
-  const totalPages = Math.max(1, Math.ceil(total / limit));
-  const currentPage = Math.min(totalPages, Math.floor(offset / limit) + 1);
-  const startItem = total === 0 ? 0 : offset + 1;
-  const endItem = total === 0 ? 0 : Math.min(total, offset + limit);
+  const totalPages = Math.max(NumberValues.one, Math.ceil(total / limit));
+  const currentPage = Math.min(
+    totalPages,
+    Math.floor(offset / limit) + NumberValues.one,
+  );
+  const startItem =
+    total === NumberValues.zero ? NumberValues.zero : offset + NumberValues.one;
+  const endItem =
+    total === NumberValues.zero
+      ? NumberValues.zero
+      : Math.min(total, offset + limit);
   const rangeLabel =
-    total === 0 ? PAGINATION_COPY.zeroRange : `${startItem}–${endItem}`;
+    total === NumberValues.zero
+      ? PAGINATION_COPY.zeroRange
+      : `${startItem}–${endItem}`;
   const pages = getPageNumbers(currentPage, totalPages);
 
   return (
@@ -72,8 +88,15 @@ export function Pagination({
         <Button
           variant="secondary"
           size="sm"
-          disabled={disabled || currentPage <= 1}
-          onClick={() => onPageChange(Math.max(0, (currentPage - 2) * limit))}
+          disabled={disabled || currentPage <= NumberValues.one}
+          onClick={() =>
+            onPageChange(
+              Math.max(
+                NumberValues.zero,
+                (currentPage - NumberValues.two) * limit,
+              ),
+            )
+          }
         >
           <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           <span>{PAGINATION_COPY.previous}</span>
@@ -94,7 +117,7 @@ export function Pagination({
                 type="button"
                 aria-current={entry === currentPage ? "page" : undefined}
                 disabled={disabled}
-                onClick={() => onPageChange((entry - 1) * limit)}
+                onClick={() => onPageChange((entry - NumberValues.one) * limit)}
                 className={cn(
                   "inline-flex h-8 w-8 items-center justify-center rounded-lg text-xs font-medium tabular-nums transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
                   entry === currentPage

@@ -4,21 +4,26 @@ import {
   transactionSourceSchema,
   transactionTypeSchema,
 } from "@/lib/schemas/transaction";
+import { NumberValues } from "@/lib/constants/numbers";
 
 export const smartParseTextRequestSchema = z.object({
-  raw_text: z.string().trim().min(1).max(5000),
+  raw_text: z
+    .string()
+    .trim()
+    .min(NumberValues.one)
+    .max(NumberValues.fiveThousand),
 });
 
 export const smartParseDraftSchema = z.object({
-  title: z.string().min(1).max(150),
+  title: z.string().min(NumberValues.one).max(NumberValues.oneFifty),
   amount: z.coerce.number().finite().nonnegative(),
-  currency: z.string().length(3).default("INR"),
+  currency: z.string().length(NumberValues.three).default("INR"),
   type: transactionTypeSchema,
-  category: z.string().min(1).max(60),
-  transaction_date: z.string().min(1),
-  notes: z.string().max(500).nullable().optional(),
+  category: z.string().min(NumberValues.one).max(NumberValues.sixty),
+  transaction_date: z.string().min(NumberValues.one),
+  notes: z.string().max(NumberValues.fiveHundred).nullable().optional(),
   source: transactionSourceSchema,
-  ai_confidence: z.number().min(0).max(1),
+  ai_confidence: z.number().min(NumberValues.zero).max(NumberValues.one),
 });
 
 export type SmartParseTextRequest = z.infer<typeof smartParseTextRequestSchema>;

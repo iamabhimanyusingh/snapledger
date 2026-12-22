@@ -8,6 +8,7 @@ import { TransactionDrawer } from "@/components/transactions/TransactionDrawer";
 import { TransactionFilters } from "@/components/transactions/TransactionFilters";
 import { TransactionTable } from "@/components/transactions/TransactionTable";
 import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorAlert } from "@/components/ui/ErrorAlert";
 import { Pagination } from "@/components/ui/Pagination";
 import { API_CONFIG, API_ERRORS } from "@/lib/constants/api";
@@ -35,10 +36,11 @@ import {
 } from "@/lib/services/transactions";
 import { exportTransactionsToCsv } from "@/lib/utils/csv";
 import { getDateRangeBounds } from "@/lib/utils/format";
+import { NumberValues } from "@/lib/constants/numbers";
 
 export default function TransactionsPage() {
   const [items, setItems] = useState<TransactionRead[]>([]);
-  const [total, setTotal] = useState(0);
+  const [total, setTotal] = useState(NumberValues.zero);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -50,19 +52,22 @@ export default function TransactionsPage() {
   const [typeFilter, setTypeFilter] =
     useState<TransactionTypeFilterValue>("all");
   const [dateRange, setDateRange] = useState<DateRangePresetValue>("all_time");
-  const [offset, setOffset] = useState(0);
+  const [offset, setOffset] = useState(NumberValues.zero);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerMode, setDrawerMode] = useState<"create" | "edit">("create");
   const [editingTransaction, setEditingTransaction] =
     useState<TransactionRead | null>(null);
   const [drawerError, setDrawerError] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<TransactionRead | null>(
+    null,
+  );
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setDebouncedSearch(search.trim());
-      setOffset(0);
+      setOffset(NumberValues.zero);
     }, API_CONFIG.searchDebounceMs);
     return () => window.clearTimeout(timer);
   }, [search]);
@@ -93,7 +98,7 @@ export default function TransactionsPage() {
         err instanceof Error ? err.message : API_ERRORS.loadTransactionsFailed,
       );
       setItems([]);
-      setTotal(0);
+      setTotal(NumberValues.zero);
     } finally {
       setLoading(false);
     }
@@ -130,7 +135,7 @@ export default function TransactionsPage() {
               : API_ERRORS.loadTransactionsFailed,
           );
           setItems([]);
-          setTotal(0);
+          setTotal(NumberValues.zero);
         }
       })
       .finally(() => {
@@ -147,19 +152,19 @@ export default function TransactionsPage() {
   const handleCategoryChange = (nextCategory: string) => {
     setLoading(true);
     setCategory(nextCategory);
-    setOffset(0);
+    setOffset(NumberValues.zero);
   };
 
   const handleTypeFilterChange = (nextType: TransactionTypeFilterValue) => {
     setLoading(true);
     setTypeFilter(nextType);
-    setOffset(0);
+    setOffset(NumberValues.zero);
   };
 
   const handleDateRangeChange = (nextRange: DateRangePresetValue) => {
     setLoading(true);
     setDateRange(nextRange);
-    setOffset(0);
+    setOffset(NumberValues.zero);
   };
 
   const openCreateDrawer = () => {
@@ -186,7 +191,7 @@ export default function TransactionsPage() {
     try {
       await createTransaction(payload);
       setDrawerOpen(false);
-      setOffset(0);
+      setOffset(NumberValues.zero);
       await fetchTransactions();
       notifyPendingReviewUpdated();
     } catch (err) {
@@ -210,21 +215,25 @@ export default function TransactionsPage() {
     }
   };
 
-  const handleDelete = async (transaction: TransactionRead) => {
-    const confirmed = window.confirm(
-      `${DELETE_CONFIRM_COPY.messagePrefix} "${transaction.merchant}"${DELETE_CONFIRM_COPY.messageSuffix}`,
-    );
-    if (!confirmed) {
+  const handleDelete = (transaction: TransactionRead) => {
+    setPendingDelete(transaction);
+  };
+
+  const confirmDelete = async () => {
+    if (!pendingDelete) {
       return;
     }
-
+    const transaction = pendingDelete;
     setDeletingId(transaction.id);
     setError(null);
     try {
       await deleteTransaction(transaction.id);
+      setPendingDelete(null);
       notifyPendingReviewUpdated();
-      if (items.length === 1 && offset > 0) {
-        setOffset(Math.max(0, offset - API_CONFIG.defaultPageSize));
+      if (items.length === NumberValues.one && offset > NumberValues.zero) {
+        setOffset(
+          Math.max(NumberValues.zero, offset - API_CONFIG.defaultPageSize),
+        );
       } else {
         await fetchTransactions();
       }
@@ -259,7 +268,7 @@ export default function TransactionsPage() {
             variant="secondary"
             size="icon"
             aria-label={TRANSACTIONS_PAGE_COPY.exportCsv}
-            disabled={items.length === 0}
+            disabled={items.length === NumberValues.zero}
             onClick={handleExportCsv}
           >
             <Download className="h-4 w-4" aria-hidden="true" />
@@ -285,7 +294,7 @@ export default function TransactionsPage() {
         <div className="flex items-center gap-3">
           <Button
             variant="secondary"
-            disabled={items.length === 0}
+            disabled={items.length === NumberValues.zero}
             onClick={handleExportCsv}
           >
             <Download
@@ -361,6 +370,20 @@ export default function TransactionsPage() {
         onClose={closeDrawer}
         onCreate={handleCreate}
         onUpdate={handleUpdate}
+      />
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title="Delete Transaction"
+        description={
+          pendingDelete
+            ? `${DELETE_CONFIRM_COPY.messagePrefix} "${pendingDelete.merchant}"${DELETE_CONFIRM_COPY.messageSuffix}`
+            : ""
+        }
+        confirmLabel={deletingId ? "Deleting..." : "Delete"}
+        busy={deletingId !== null}
+        onConfirm={() => void confirmDelete()}
+        onCancel={() => setPendingDelete(null)}
       />
     </>
   );

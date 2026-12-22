@@ -11,6 +11,7 @@ import { InvoiceHeader } from "@/components/invoices/InvoiceHeader";
 import { InvoiceSummaryStrip } from "@/components/invoices/InvoiceSummaryStrip";
 import { InvoiceTable } from "@/components/invoices/InvoiceTable";
 import { InvoiceTabs } from "@/components/invoices/InvoiceTabs";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorAlert } from "@/components/ui/ErrorAlert";
 import { Pagination } from "@/components/ui/Pagination";
 import { API_CONFIG, API_ERRORS } from "@/lib/constants/api";
@@ -32,11 +33,12 @@ import {
   updateInvoice,
 } from "@/lib/services/invoices";
 import { formatCurrencyWhole, formatFullDate } from "@/lib/utils/format";
+import { NumberValues } from "@/lib/constants/numbers";
 
 function openPrintableInvoice(invoice: InvoiceRead) {
   const { items, subtotal, taxAmount, grandTotal } =
     computeInvoiceTotals(invoice);
-  const taxRate = invoice.tax_rate ?? 0;
+  const taxRate = invoice.tax_rate ?? NumberValues.zero;
 
   const rowsHtml = items
     .map(
@@ -104,7 +106,7 @@ function openPrintableInvoice(invoice: InvoiceRead) {
 
 export default function InvoicesPage() {
   const [items, setItems] = useState<InvoiceRead[]>([]);
-  const [total, setTotal] = useState(0);
+  const [total, setTotal] = useState(NumberValues.zero);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -113,7 +115,7 @@ export default function InvoicesPage() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [statusFilter, setStatusFilter] =
     useState<InvoiceStatusFilterValue>("all");
-  const [offset, setOffset] = useState(0);
+  const [offset, setOffset] = useState(NumberValues.zero);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerMode, setDrawerMode] = useState<"create" | "edit">("create");
@@ -121,19 +123,22 @@ export default function InvoicesPage() {
     null,
   );
   const [drawerError, setDrawerError] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<InvoiceRead | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const selectedInvoice = useMemo(() => {
-    if (items.length === 0) {
+    if (items.length === NumberValues.zero) {
       return null;
     }
-    return items.find((item) => item.id === selectedId) ?? items[0];
+    return (
+      items.find((item) => item.id === selectedId) ?? items[NumberValues.zero]
+    );
   }, [items, selectedId]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setDebouncedSearch(search.trim());
-      setOffset(0);
+      setOffset(NumberValues.zero);
     }, API_CONFIG.searchDebounceMs);
     return () => window.clearTimeout(timer);
   }, [search]);
@@ -156,7 +161,7 @@ export default function InvoicesPage() {
         err instanceof Error ? err.message : API_ERRORS.loadInvoicesFailed,
       );
       setItems([]);
-      setTotal(0);
+      setTotal(NumberValues.zero);
     } finally {
       setLoading(false);
     }
@@ -184,7 +189,7 @@ export default function InvoicesPage() {
             err instanceof Error ? err.message : API_ERRORS.loadInvoicesFailed,
           );
           setItems([]);
-          setTotal(0);
+          setTotal(NumberValues.zero);
         }
       })
       .finally(() => {
@@ -201,7 +206,7 @@ export default function InvoicesPage() {
   const handleStatusFilterChange = (nextStatus: InvoiceStatusFilterValue) => {
     setLoading(true);
     setStatusFilter(nextStatus);
-    setOffset(0);
+    setOffset(NumberValues.zero);
   };
 
   const openCreateDrawer = () => {
@@ -229,7 +234,7 @@ export default function InvoicesPage() {
       const created = await createInvoice(payload);
       setDrawerOpen(false);
       setSelectedId(created.id);
-      setOffset(0);
+      setOffset(NumberValues.zero);
       await fetchInvoices();
     } catch (err) {
       setDrawerError(
@@ -285,23 +290,27 @@ export default function InvoicesPage() {
     }
   };
 
-  const handleDelete = async (invoice: InvoiceRead) => {
-    const confirmed = window.confirm(
-      `${INVOICE_DELETE_CONFIRM_COPY.messagePrefix} "${invoice.invoice_number}"${INVOICE_DELETE_CONFIRM_COPY.messageSuffix}`,
-    );
-    if (!confirmed) {
+  const handleDelete = (invoice: InvoiceRead) => {
+    setPendingDelete(invoice);
+  };
+
+  const confirmDelete = async () => {
+    if (!pendingDelete) {
       return;
     }
-
+    const invoice = pendingDelete;
     setBusyId(invoice.id);
     setError(null);
     try {
       await deleteInvoice(invoice.id);
+      setPendingDelete(null);
       if (selectedId === invoice.id) {
         setSelectedId(null);
       }
-      if (items.length === 1 && offset > 0) {
-        setOffset(Math.max(0, offset - API_CONFIG.invoicesPageSize));
+      if (items.length === NumberValues.one && offset > NumberValues.zero) {
+        setOffset(
+          Math.max(NumberValues.zero, offset - API_CONFIG.invoicesPageSize),
+        );
       } else {
         await fetchInvoices();
       }
@@ -355,7 +364,6 @@ export default function InvoicesPage() {
             loading={loading}
             busyId={busyId}
             onSelect={(invoice) => setSelectedId(invoice.id)}
-            onMarkPaid={handleMarkPaid}
             onDownloadPdf={openPrintableInvoice}
             onEdit={openEditDrawer}
             onDelete={handleDelete}
@@ -389,6 +397,20 @@ export default function InvoicesPage() {
         onClose={closeDrawer}
         onCreate={handleCreate}
         onUpdate={handleUpdate}
+      />
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title="Delete Invoice"
+        description={
+          pendingDelete
+            ? `${INVOICE_DELETE_CONFIRM_COPY.messagePrefix} "${pendingDelete.invoice_number}"${INVOICE_DELETE_CONFIRM_COPY.messageSuffix}`
+            : ""
+        }
+        confirmLabel={busyId ? "Deleting..." : "Delete"}
+        busy={busyId !== null}
+        onConfirm={() => void confirmDelete()}
+        onCancel={() => setPendingDelete(null)}
       />
     </>
   );

@@ -9,6 +9,7 @@ import {
   type InvoiceStatusValue,
 } from "@/lib/constants/invoices";
 import { formatCurrencyWhole } from "@/lib/utils/format";
+import { NumberValues } from "@/lib/constants/numbers";
 
 export type InvoiceStatusTotals = Record<
   InvoiceStatusValue,
@@ -45,7 +46,9 @@ export function InvoiceSummary({ totals, loading }: InvoiceSummaryProps) {
           const meta = INVOICE_STATUS_DISPLAY[status];
           const entry = totals[status];
           const unitLabel =
-            entry.count === 1 ? meta.singularUnit : meta.pluralUnit;
+            entry.count === NumberValues.one
+              ? meta.singularUnit
+              : meta.pluralUnit;
 
           return (
             <div

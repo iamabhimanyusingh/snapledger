@@ -22,6 +22,7 @@ import {
   type CategoryUpdate,
 } from "@/lib/schemas/settings";
 import { cn } from "@/lib/utils/format";
+import { NumberValues } from "@/lib/constants/numbers";
 
 const FORM_ID = "category-drawer-form";
 
@@ -47,7 +48,7 @@ function CategoryFormBody({
     initialData?.type ?? "expense",
   );
   const [color, setColor] = useState(
-    initialData?.color ?? CATEGORY_COLOR_SWATCHES[0].value,
+    initialData?.color ?? CATEGORY_COLOR_SWATCHES[NumberValues.zero].value,
   );
   const [fieldError, setFieldError] = useState<string | null>(null);
 
@@ -57,7 +58,9 @@ function CategoryFormBody({
 
     const parsed = categoryCreateSchema.safeParse({ name, type, color });
     if (!parsed.success) {
-      setFieldError(parsed.error.issues[0]?.message ?? "Invalid category");
+      setFieldError(
+        parsed.error.issues[NumberValues.zero]?.message ?? "Invalid category",
+      );
       return;
     }
 
@@ -135,6 +138,25 @@ function CategoryFormBody({
               </button>
             );
           })}
+        </div>
+
+        <div className="mt-3 flex items-center gap-3">
+          <label
+            htmlFor="cat-color-picker"
+            className="text-xs font-medium text-on-surface-muted"
+          >
+            Custom color
+          </label>
+          <input
+            id="cat-color-picker"
+            type="color"
+            value={/^#[0-9a-fA-F]{6}$/.test(color) ? color : "#4F46E5"}
+            onChange={(event) => setColor(event.target.value.toUpperCase())}
+            className="h-8 w-12 cursor-pointer rounded border border-border bg-surface p-0.5"
+          />
+          <span className="font-mono text-xs uppercase text-on-surface-subtle">
+            {color}
+          </span>
         </div>
       </div>
     </form>
