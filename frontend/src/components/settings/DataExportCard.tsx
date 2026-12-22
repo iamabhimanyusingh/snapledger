@@ -24,7 +24,6 @@ export function DataExportCard() {
 
     try {
       const response = await listTransactions({
-        user_id: API_CONFIG.demoUserId || undefined,
         limit: API_CONFIG.maxPageSize,
         offset: 0,
       });
@@ -50,7 +49,6 @@ export function DataExportCard() {
 
     try {
       const response = await listInvoices({
-        user_id: API_CONFIG.demoUserId || undefined,
         limit: API_CONFIG.maxPageSize,
         offset: 0,
       });

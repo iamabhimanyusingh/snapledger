@@ -5,7 +5,6 @@ import { useState, type FormEvent } from "react";
 import { ErrorAlert } from "@/components/ui/ErrorAlert";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
-import { API_CONFIG } from "@/lib/constants/api";
 import {
   INVOICE_FORM_FIELDS,
   INVOICE_STATUS_FORM_OPTIONS,
@@ -71,9 +70,6 @@ export function InvoiceForm({
   const [description, setDescription] = useState(
     initialData?.description ?? "",
   );
-  const [userId, setUserId] = useState(
-    initialData?.user_id ?? API_CONFIG.demoUserId,
-  );
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -90,7 +86,6 @@ export function InvoiceForm({
       issue_date: issueDate,
       due_date: dueDate,
       description: description.trim() ? description.trim() : null,
-      ...(mode === "create" ? { user_id: userId.trim() } : {}),
     };
 
     const schema =
@@ -242,19 +237,6 @@ export function InvoiceForm({
           </p>
         ) : null}
       </div>
-
-      {mode === "create" ? (
-        <Input
-          id="inv-user-id"
-          label={INVOICE_FORM_FIELDS.userId.label}
-          placeholder={INVOICE_FORM_FIELDS.userId.placeholder}
-          helperText={INVOICE_FORM_FIELDS.userId.helper}
-          value={userId}
-          onChange={(event) => setUserId(event.target.value)}
-          error={fieldErrors.user_id}
-          required
-        />
-      ) : null}
     </form>
   );
 }

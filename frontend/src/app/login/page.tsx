@@ -1,0 +1,154 @@
+"use client";
+
+import { Eye, EyeOff, Loader2 } from "lucide-react";
+import Link from "next/link";
+import { useState, type FormEvent } from "react";
+
+import { useAuth } from "@/components/auth/AuthProvider";
+import { AuthShell } from "@/components/auth/AuthShell";
+import { Button } from "@/components/ui/Button";
+import { ErrorAlert } from "@/components/ui/ErrorAlert";
+import { Input } from "@/components/ui/Input";
+import { API_ERRORS } from "@/lib/constants/api";
+import { AUTH_CONFIG, LOGIN_COPY } from "@/lib/constants/auth";
+import { loginSchema } from "@/lib/schemas/auth";
+
+export default function LoginPage() {
+  const { login } = useAuth();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setFieldErrors({});
+    setSubmitError(null);
+
+    const parsed = loginSchema.safeParse({ email, password });
+    if (!parsed.success) {
+      const nextErrors: Record<string, string> = {};
+      for (const issue of parsed.error.issues) {
+        const key = String(issue.path[0] ?? "form");
+        if (!nextErrors[key]) {
+          nextErrors[key] = issue.message;
+        }
+      }
+      setFieldErrors(nextErrors);
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await login(parsed.data);
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error ? err.message : API_ERRORS.loginFailed,
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <AuthShell>
+      <div className="flex flex-col gap-6">
+        <header className="flex flex-col gap-1.5">
+          <h2 className="text-2xl font-semibold tracking-tight text-on-surface">
+            {LOGIN_COPY.title}
+          </h2>
+          <p className="text-sm text-on-surface-muted">{LOGIN_COPY.subtitle}</p>
+        </header>
+
+        {submitError ? <ErrorAlert message={submitError} /> : null}
+
+        <form
+          onSubmit={handleSubmit}
+          className="flex flex-col gap-4"
+          noValidate
+        >
+          <Input
+            id="login-email"
+            type="email"
+            autoComplete="email"
+            label={LOGIN_COPY.emailLabel}
+            placeholder={LOGIN_COPY.emailPlaceholder}
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            error={fieldErrors.email}
+            required
+          />
+
+          <div>
+            <label
+              htmlFor="login-password"
+              className="mb-1.5 block text-xs font-medium text-on-surface-muted"
+            >
+              {LOGIN_COPY.passwordLabel}
+            </label>
+            <div className="relative">
+              <input
+                id="login-password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
+                placeholder={LOGIN_COPY.passwordPlaceholder}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                aria-invalid={fieldErrors.password ? "true" : undefined}
+                className="w-full rounded-lg border border-border bg-surface py-2 pl-3 pr-10 text-sm text-on-surface placeholder:text-on-surface-subtle transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                required
+              />
+              <button
+                type="button"
+                aria-label={
+                  showPassword
+                    ? LOGIN_COPY.hidePasswordAria
+                    : LOGIN_COPY.showPasswordAria
+                }
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute right-2.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded text-on-surface-subtle hover:text-on-surface cursor-pointer"
+              >
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Eye className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+            {fieldErrors.password ? (
+              <p className="mt-1 text-xs text-danger" role="alert">
+                {fieldErrors.password}
+              </p>
+            ) : null}
+          </div>
+
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={submitting}
+            className="mt-2 w-full py-2.5"
+          >
+            {submitting ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : null}
+            <span>
+              {submitting ? LOGIN_COPY.submitting : LOGIN_COPY.submitButton}
+            </span>
+          </Button>
+        </form>
+
+        <p className="text-center text-[13px] text-on-surface-muted">
+          {LOGIN_COPY.footerPrompt}{" "}
+          <Link
+            href={AUTH_CONFIG.registerRoute}
+            className="font-medium text-primary-text hover:underline"
+          >
+            {LOGIN_COPY.footerLink}
+          </Link>
+        </p>
+      </div>
+    </AuthShell>
+  );
+}

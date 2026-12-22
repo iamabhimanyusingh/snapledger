@@ -18,7 +18,6 @@ import { Input } from "@/components/ui/Input";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { API_CONFIG } from "@/lib/constants/api";
 import {
   getConfidenceMeta,
   REVIEW_FORM_COPY,
@@ -72,7 +71,6 @@ export function ParsedReviewForm({
     draft?.transaction_date ?? "",
   );
   const [notes, setNotes] = useState(draft?.notes ?? "");
-  const [userId, setUserId] = useState(API_CONFIG.demoUserId);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   if (extracting) {
@@ -126,7 +124,6 @@ export function ParsedReviewForm({
     setFieldErrors({});
 
     const parsed = transactionCreateSchema.safeParse({
-      user_id: userId.trim(),
       type,
       merchant: title.trim(),
       amount,
@@ -272,17 +269,6 @@ export function ParsedReviewForm({
               </p>
             ) : null}
           </div>
-
-          <Input
-            id="sp-user-id"
-            label={REVIEW_FORM_COPY.userIdFieldLabel}
-            placeholder={REVIEW_FORM_COPY.userIdPlaceholder}
-            helperText={REVIEW_FORM_COPY.userIdHelper}
-            value={userId}
-            onChange={(event) => setUserId(event.target.value)}
-            error={fieldErrors.user_id}
-            required
-          />
         </div>
       </div>
 

@@ -15,7 +15,6 @@ import {
 import { KpiCard } from "@/components/dashboard/KpiCard";
 import { RecentTransactions } from "@/components/dashboard/RecentTransactions";
 import { ErrorAlert } from "@/components/ui/ErrorAlert";
-import { API_CONFIG } from "@/lib/constants/api";
 import {
   DASHBOARD_CONFIG,
   DASHBOARD_ERRORS,
@@ -36,16 +35,13 @@ export default function DashboardPage() {
 
   useEffect(() => {
     let cancelled = false;
-    const userId = API_CONFIG.demoUserId || undefined;
 
     Promise.allSettled([
       listTransactions({
-        user_id: userId,
         limit: DASHBOARD_CONFIG.fetchLimit,
         offset: 0,
       }),
       listInvoices({
-        user_id: userId,
         limit: DASHBOARD_CONFIG.fetchLimit,
         offset: 0,
       }),

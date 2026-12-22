@@ -20,8 +20,7 @@ class InvoiceBase(BaseModel):
 
 
 class InvoiceCreate(InvoiceBase):
-    # Temporary until JWT/session auth is wired up
-    user_id: UUID
+    pass
 
 
 class InvoiceUpdate(BaseModel):

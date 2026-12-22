@@ -52,7 +52,6 @@ export default function SmartParsePage() {
   const fetchPendingItems = useCallback(async () => {
     try {
       const response = await listTransactions({
-        user_id: API_CONFIG.demoUserId || undefined,
         limit: API_CONFIG.maxPageSize,
         offset: 0,
       });
@@ -70,7 +69,6 @@ export default function SmartParsePage() {
     let cancelled = false;
 
     listTransactions({
-      user_id: API_CONFIG.demoUserId || undefined,
       limit: API_CONFIG.maxPageSize,
       offset: 0,
     })

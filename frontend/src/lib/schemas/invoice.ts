@@ -42,14 +42,13 @@ const invoiceBaseSchema = z.object({
     .optional(),
 });
 
-export const invoiceCreateSchema = invoiceBaseSchema
-  .extend({
-    user_id: z.string().uuid(INVOICE_VALIDATION_MESSAGES.userIdInvalid),
-  })
-  .refine((data) => data.due_date >= data.issue_date, {
+export const invoiceCreateSchema = invoiceBaseSchema.refine(
+  (data) => data.due_date >= data.issue_date,
+  {
     message: INVOICE_VALIDATION_MESSAGES.dueDateBeforeIssue,
     path: ["due_date"],
-  });
+  },
+);
 
 export const invoiceUpdateSchema = invoiceBaseSchema
   .partial()

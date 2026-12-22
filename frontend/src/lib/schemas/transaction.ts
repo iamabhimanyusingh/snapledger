@@ -45,9 +45,7 @@ const transactionBaseSchema = z.object({
   receipt_url: z.string().max(500).nullable().optional(),
 });
 
-export const transactionCreateSchema = transactionBaseSchema.extend({
-  user_id: z.string().uuid(FORM_VALIDATION_MESSAGES.userIdInvalid),
-});
+export const transactionCreateSchema = transactionBaseSchema;
 
 export const transactionUpdateSchema = transactionBaseSchema.partial();
 

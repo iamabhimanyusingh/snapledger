@@ -1,4 +1,5 @@
 import { API_CONFIG, API_ERRORS } from "@/lib/constants/api";
+import { AUTH_CONFIG, PUBLIC_AUTH_ROUTES } from "@/lib/constants/auth";
 
 export class ApiError extends Error {
   status: number;
@@ -17,6 +18,7 @@ export type QueryParamValue = string | number | boolean | null | undefined;
 export interface ApiRequestOptions extends Omit<RequestInit, "body"> {
   params?: Record<string, QueryParamValue>;
   body?: unknown;
+  skipAuthRedirect?: boolean;
 }
 
 function buildUrl(
@@ -36,6 +38,33 @@ function buildUrl(
   }
 
   return url.toString();
+}
+
+function getStoredToken(): string | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+  try {
+    return window.localStorage.getItem(AUTH_CONFIG.tokenStorageKey);
+  } catch {
+    return null;
+  }
+}
+
+function handleUnauthorized() {
+  if (typeof window === "undefined") {
+    return;
+  }
+  try {
+    window.localStorage.removeItem(AUTH_CONFIG.tokenStorageKey);
+  } catch {
+    // Ignore storage errors.
+  }
+
+  const currentPath = window.location.pathname;
+  if (!PUBLIC_AUTH_ROUTES.includes(currentPath)) {
+    window.location.href = AUTH_CONFIG.loginRoute;
+  }
 }
 
 function extractErrorMessage(payload: unknown, fallback: string): string {
@@ -64,18 +93,24 @@ export async function apiFetch<T>(
   path: string,
   options: ApiRequestOptions = {},
 ): Promise<T> {
-  const { params, body, headers, ...rest } = options;
+  const { params, body, headers, skipAuthRedirect = false, ...rest } = options;
   const url = buildUrl(path, params);
 
   const isFormData =
     typeof FormData !== "undefined" && body instanceof FormData;
   const requestHeaders = new Headers(headers);
+
   if (
     body !== undefined &&
     !isFormData &&
     !requestHeaders.has("Content-Type")
   ) {
     requestHeaders.set("Content-Type", "application/json");
+  }
+
+  const token = getStoredToken();
+  if (token && !requestHeaders.has("Authorization")) {
+    requestHeaders.set("Authorization", `Bearer ${token}`);
   }
 
   let response: Response;
@@ -92,6 +127,10 @@ export async function apiFetch<T>(
     });
   } catch {
     throw new ApiError(API_ERRORS.networkError, 0);
+  }
+
+  if (response.status === 401 && !skipAuthRedirect) {
+    handleUnauthorized();
   }
 
   if (response.status === 204) {

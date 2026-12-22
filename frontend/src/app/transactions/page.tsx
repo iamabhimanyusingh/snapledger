@@ -71,7 +71,6 @@ export default function TransactionsPage() {
     try {
       const bounds = getDateRangeBounds(dateRange);
       const response = await listTransactions({
-        user_id: API_CONFIG.demoUserId || undefined,
         search: debouncedSearch || undefined,
         category:
           category !== TRANSACTION_FILTER_COPY.allCategoriesValue
@@ -102,7 +101,6 @@ export default function TransactionsPage() {
     const bounds = getDateRangeBounds(dateRange);
 
     listTransactions({
-      user_id: API_CONFIG.demoUserId || undefined,
       search: debouncedSearch || undefined,
       category:
         category !== TRANSACTION_FILTER_COPY.allCategoriesValue

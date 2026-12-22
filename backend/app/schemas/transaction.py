@@ -22,8 +22,7 @@ class TransactionBase(BaseModel):
 
 
 class TransactionCreate(TransactionBase):
-    # Temporary until JWT/session auth is wired up
-    user_id: UUID
+    pass
 
 
 class TransactionUpdate(BaseModel):

@@ -1,9 +1,9 @@
 "use client";
 
 import {
-  ChevronsUpDown,
   FileText,
   LayoutDashboard,
+  LogOut,
   ReceiptText,
   Settings,
   Sparkles,
@@ -13,8 +13,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentType, ReactNode } from "react";
 
+import { useAuth } from "@/components/auth/AuthProvider";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { AUTH_ACTIONS, PUBLIC_AUTH_ROUTES } from "@/lib/constants/auth";
 import {
   BRAND_CONFIG,
   NAV_ARIA_LABELS,
@@ -39,12 +42,32 @@ function isNavItemActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) {
+    return USER_PROFILE_PLACEHOLDER.initials;
+  }
+  if (parts.length === 1) {
+    return parts[0].slice(0, 2).toUpperCase();
+  }
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 export interface AppShellProps {
   children: ReactNode;
 }
 
 export function AppShell({ children }: AppShellProps) {
   const pathname = usePathname();
+  const { user, logout } = useAuth();
+
+  if (PUBLIC_AUTH_ROUTES.includes(pathname)) {
+    return <>{children}</>;
+  }
+
+  const displayName = user?.name ?? USER_PROFILE_PLACEHOLDER.name;
+  const displaySubtitle = user?.email ?? USER_PROFILE_PLACEHOLDER.role;
+  const initials = getInitials(displayName);
 
   return (
     <div className="flex min-h-screen flex-col lg:flex-row bg-canvas text-on-surface">
@@ -97,25 +120,30 @@ export function AppShell({ children }: AppShellProps) {
           </nav>
         </div>
 
-        {/* Bottom Theme Toggle & User Profile Badge */}
+        {/* Bottom Theme Toggle, User Profile & Sign Out */}
         <div className="flex flex-col gap-2 border-t border-border-subtle p-3">
           <ThemeToggle />
-          <div className="flex items-center gap-3 rounded-lg p-2 transition-colors duration-150 hover:bg-surface-subtle">
+          <div className="flex items-center gap-3 rounded-lg p-2">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-container text-xs font-medium text-on-primary-container">
-              {USER_PROFILE_PLACEHOLDER.initials}
+              {initials}
             </div>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-on-surface">
-                {USER_PROFILE_PLACEHOLDER.name}
+                {displayName}
               </p>
-              <p className="truncate text-[13px] text-on-surface-subtle">
-                {USER_PROFILE_PLACEHOLDER.role}
+              <p className="truncate text-xs text-on-surface-subtle">
+                {displaySubtitle}
               </p>
             </div>
-            <ChevronsUpDown
-              className="h-4 w-4 shrink-0 text-on-surface-subtle"
-              aria-hidden="true"
-            />
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={AUTH_ACTIONS.signOut}
+              title={AUTH_ACTIONS.signOut}
+              onClick={logout}
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+            </Button>
           </div>
         </div>
       </aside>

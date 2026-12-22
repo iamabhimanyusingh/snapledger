@@ -5,6 +5,7 @@ from sqlmodel import Session
 
 from app.core.config import settings
 from app.core.database import get_session
+from app.routers.auth import router as auth_router
 from app.routers.invoices import router as invoices_router
 from app.routers.smart_parse import router as smart_parse_router
 from app.routers.transactions import router as transactions_router
@@ -19,6 +20,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(auth_router, prefix="/api/v1")
 app.include_router(transactions_router, prefix="/api/v1")
 app.include_router(invoices_router, prefix="/api/v1")
 app.include_router(smart_parse_router, prefix="/api/v1")

@@ -62,7 +62,6 @@ export default function InvoicesPage() {
 
     try {
       const response = await listInvoices({
-        user_id: API_CONFIG.demoUserId || undefined,
         status: statusFilter !== "all" ? statusFilter : undefined,
         search: debouncedSearch || undefined,
         limit: API_CONFIG.invoicesPageSize,
@@ -85,7 +84,6 @@ export default function InvoicesPage() {
     let cancelled = false;
 
     listInvoices({
-      user_id: API_CONFIG.demoUserId || undefined,
       status: statusFilter !== "all" ? statusFilter : undefined,
       search: debouncedSearch || undefined,
       limit: API_CONFIG.invoicesPageSize,

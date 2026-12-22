@@ -5,6 +5,9 @@ class Settings(BaseSettings):
     DATABASE_URL: str
     CORS_ORIGINS: str = "http://localhost:3000"
     AI_API_KEY: str | None = None
+    JWT_SECRET_KEY: str = "dev-insecure-secret-change-in-production"
+    JWT_ALGORITHM: str = "HS256"
+    JWT_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
 
     @property
     def cors_origins_list(self) -> list[str]:

@@ -6,7 +6,6 @@ import { ErrorAlert } from "@/components/ui/ErrorAlert";
 import { Input } from "@/components/ui/Input";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Select } from "@/components/ui/Select";
-import { API_CONFIG } from "@/lib/constants/api";
 import {
   CURRENCY_DEFAULTS,
   FORM_FIELDS,
@@ -69,9 +68,6 @@ export function TransactionForm({
     initialData?.source ?? "manual",
   );
   const [notes, setNotes] = useState(initialData?.notes ?? "");
-  const [userId, setUserId] = useState(
-    initialData?.user_id ?? API_CONFIG.demoUserId,
-  );
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const handleTypeChange = (nextType: TransactionTypeValue) => {
@@ -96,7 +92,6 @@ export function TransactionForm({
       transaction_date: transactionDate,
       source,
       notes: notes.trim() ? notes.trim() : null,
-      ...(mode === "create" ? { user_id: userId.trim() } : {}),
     };
 
     const schema =
@@ -240,19 +235,6 @@ export function TransactionForm({
           </p>
         ) : null}
       </div>
-
-      {mode === "create" ? (
-        <Input
-          id="tx-user-id"
-          label={FORM_FIELDS.userId.label}
-          placeholder={FORM_FIELDS.userId.placeholder}
-          helperText={FORM_FIELDS.userId.helper}
-          value={userId}
-          onChange={(event) => setUserId(event.target.value)}
-          error={fieldErrors.user_id}
-          required
-        />
-      ) : null}
     </form>
   );
 }

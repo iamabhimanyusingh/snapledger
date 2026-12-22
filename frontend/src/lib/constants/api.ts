@@ -1,6 +1,5 @@
 export const API_CONFIG = {
   baseUrl: process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000",
-  demoUserId: process.env.NEXT_PUBLIC_DEMO_USER_ID || "",
   defaultPageSize: 8,
   invoicesPageSize: 10,
   maxPageSize: 200,
@@ -8,6 +7,9 @@ export const API_CONFIG = {
 } as const;
 
 export const API_ENDPOINTS = {
+  authRegister: "/api/v1/auth/register",
+  authLogin: "/api/v1/auth/login",
+  authMe: "/api/v1/auth/me",
   transactions: "/api/v1/transactions/",
   transactionById: (id: string) => `/api/v1/transactions/${id}`,
   invoices: "/api/v1/invoices/",
@@ -33,4 +35,6 @@ export const API_ERRORS = {
   verifyTransactionFailed: "Failed to verify transaction.",
   exportTransactionsFailed: "Failed to export transactions CSV.",
   exportInvoicesFailed: "Failed to export invoices CSV.",
+  loginFailed: "Invalid email or password.",
+  registerFailed: "Failed to create account.",
 } as const;
