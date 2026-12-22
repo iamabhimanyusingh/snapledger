@@ -1,11 +1,21 @@
 from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlmodel import Session
 
+from app.core.config import settings
 from app.core.database import get_session
 from app.routers.expenses import router as expenses_router
 
 app = FastAPI(title="SnapLedger API")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins_list,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 app.include_router(expenses_router, prefix="/api/v1")
 
