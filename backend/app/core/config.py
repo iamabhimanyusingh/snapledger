@@ -4,6 +4,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     DATABASE_URL: str
     CORS_ORIGINS: str = "http://localhost:3000"
+    AI_API_KEY: str | None = None
 
     @property
     def cors_origins_list(self) -> list[str]:

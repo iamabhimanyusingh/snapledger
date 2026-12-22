@@ -67,8 +67,14 @@ export async function apiFetch<T>(
   const { params, body, headers, ...rest } = options;
   const url = buildUrl(path, params);
 
+  const isFormData =
+    typeof FormData !== "undefined" && body instanceof FormData;
   const requestHeaders = new Headers(headers);
-  if (body !== undefined && !requestHeaders.has("Content-Type")) {
+  if (
+    body !== undefined &&
+    !isFormData &&
+    !requestHeaders.has("Content-Type")
+  ) {
     requestHeaders.set("Content-Type", "application/json");
   }
 
@@ -77,7 +83,12 @@ export async function apiFetch<T>(
     response = await fetch(url, {
       ...rest,
       headers: requestHeaders,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body:
+        body === undefined
+          ? undefined
+          : isFormData
+            ? body
+            : JSON.stringify(body),
     });
   } catch {
     throw new ApiError(API_ERRORS.networkError, 0);
