@@ -31,30 +31,38 @@ describe("auth schemas", () => {
     ).toBe(false);
   });
 
-  it("validates registration and enforces matching passwords + min length", () => {
+  it("validates registration and enforces matching + strong passwords", () => {
     expect(
       registerSchema.safeParse({
         name: "John Doe",
         email: "john@example.com",
-        password: "password123",
-        confirmPassword: "password123",
+        password: "Password123!",
+        confirmPassword: "Password123!",
       }).success,
     ).toBe(true);
 
-    expect(
-      registerSchema.safeParse({
-        name: "John Doe",
-        email: "john@example.com",
-        password: "short",
-        confirmPassword: "short",
-      }).success,
-    ).toBe(false);
+    for (const weak of [
+      "short",
+      "password123",
+      "PASSWORD123!",
+      "PasswordOnly!",
+      "Password1234",
+    ]) {
+      expect(
+        registerSchema.safeParse({
+          name: "John Doe",
+          email: "john@example.com",
+          password: weak,
+          confirmPassword: weak,
+        }).success,
+      ).toBe(false);
+    }
 
     const mismatch = registerSchema.safeParse({
       name: "John Doe",
       email: "john@example.com",
-      password: "password123",
-      confirmPassword: "password456",
+      password: "Password123!",
+      confirmPassword: "Password456!",
     });
     expect(mismatch.success).toBe(false);
   });

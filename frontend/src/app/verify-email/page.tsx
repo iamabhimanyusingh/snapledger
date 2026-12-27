@@ -43,6 +43,20 @@ function VerifyEmailContent() {
     return () => window.clearInterval(timer);
   }, [cooldown]);
 
+  const clearFieldError = (field: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) {
+        return prev;
+      }
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+    if (submitError) {
+      setSubmitError(null);
+    }
+  };
+
   const handleVerify = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFieldErrors({});
@@ -147,7 +161,10 @@ function VerifyEmailContent() {
             label={VERIFY_EMAIL_COPY.emailLabel}
             placeholder={VERIFY_EMAIL_COPY.emailPlaceholder}
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              clearFieldError("email");
+            }}
             error={fieldErrors.email}
             required
           />
@@ -161,13 +178,14 @@ function VerifyEmailContent() {
             label={VERIFY_EMAIL_COPY.codeLabel}
             placeholder={VERIFY_EMAIL_COPY.codePlaceholder}
             value={code}
-            onChange={(event) =>
+            onChange={(event) => {
               setCode(
                 event.target.value
                   .replace(/\D/g, "")
                   .slice(NumberValues.zero, NumberValues.six),
-              )
-            }
+              );
+              clearFieldError("code");
+            }}
             error={fieldErrors.code}
             className="font-mono text-center text-lg tracking-[0.4em]"
             required

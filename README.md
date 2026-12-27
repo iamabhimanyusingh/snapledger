@@ -34,8 +34,8 @@ SnapLedger is a full-stack web application built with a **Next.js App Router** f
 | `/transactions` | **Transactions** | Server-paginated ledger with search, category filter, `All \| Expense \| Income` toggle, date range filter (`All time`, current/last month, last 90 days), client-side CSV export, create/edit slide-over drawer, and confirmation dialog on delete. |
 | `/invoices` | **Invoices** | Status summary strip, filter tabs (`All`, `Draft`, `Sent`, `Paid`, `Overdue`), search, pagination, dynamic line-item form drawer with GST/tax calculation, printable invoice preview (`window.print()`), CSV export, and confirmation dialog on delete. |
 | `/smart-parse` | **AI Smart Parse** | Paste bank/UPI SMS text or upload a receipt (`image/*`, `application/pdf`, `text/plain`, up to 10 MB), review the extracted draft with a color-coded confidence badge, save as verified or draft, and approve queued drafts via one-click **Verify**. |
-| `/settings` | **Settings** | Tabbed view for **Profile** (display name, avatar upload/replace/remove menu, API-synced default currency, CSV data exports), **Categories** (custom CRUD with color presets + native color picker; auto-seeds 6 defaults per user), and **Monthly Budget** (limit editor with live spend progress bar). |
-| `/login` & `/register` | **Authentication** | JWT sign-in and account registration screens with Zod validation and a clean sidebar-free layout. |
+| `/settings` | **Settings** | Tabbed view for **Profile** (display name, avatar upload/replace/remove menu, **Sign out** button on desktop & mobile, API-synced default currency, CSV data exports), **Categories** (custom CRUD with color presets + native color picker; auto-seeds 6 defaults per user), and **Monthly Budget** (limit editor with live spend progress bar). |
+| `/login`, `/register` & `/verify-email` | **Authentication** | Password + Brevo email OTP verification flow (6-digit code, 10-minute expiry, 5-attempt lockout, 60-second resend cooldown) with Zod validation and a clean sidebar-free layout. |
 | `*` | **Custom 404** | Theme-aware Not Found page with navigation back to Dashboard, Transactions, and AI Smart Parse. |
 
 ### Applied-AI Smart Parse Flow
@@ -46,9 +46,9 @@ SnapLedger is a full-stack web application built with a **Next.js App Router** f
 
 ### UI & Code Quality Highlights
 
-- **Light / Dark Theme:** Class-based Tailwind v4 dark mode (`@custom-variant dark`) with semantic CSS variables, `ThemeProvider`, and a sidebar Sun/Moon toggle persisted in `localStorage`.
+- **Light / Dark Theme & Pinned Layout:** Class-based Tailwind v4 dark mode (`@custom-variant dark`) with semantic CSS variables, `ThemeProvider`, and a sidebar Sun/Moon toggle persisted in `localStorage`. On desktop, the sidebar and page headers stay pinned so only route content scrolls.
 - **No Magic Values:** UI copy, API configs, and navigation live in `frontend/src/lib/constants/`; numeric constants use the shared `NumberValues` enum (`frontend/src/lib/constants/numbers.ts`).
-- **JWT Auth Everywhere:** Protected FastAPI routes derive `user_id` from the verified Bearer token (`Authorization: Bearer <token>`), and the frontend API wrapper automatically attaches the token and redirects to `/login` on `401`.
+- **JWT + Email OTP Auth:** Both register and login send a 6-digit OTP via Brevo (logged as `[DEV OTP]` when `BREVO_API_KEY` is unset); protected FastAPI routes derive `user_id` from the verified Bearer token (`Authorization: Bearer <token>`), and the frontend API wrapper redirects to `/login` on `401`.
 
 ## Architecture & Folder Structure
 
@@ -57,36 +57,40 @@ flowchart LR
   FE["Next.js 16 + Zod + Recharts\n(Vercel)"] -->|REST + JWT Bearer| BE["FastAPI + SQLModel\n(Render)"]
   BE -->|SQLAlchemy / Alembic| DB[("PostgreSQL\n(Neon-compatible)")]
   BE -.->|Optional AI_API_KEY| AI["Google Gemini API\n(gemini-2.5-flash)"]
+  BE -.->|Optional BREVO_API_KEY| MAIL["Brevo Transactional Email\n(OTP Verification)"]
 ```
 
 ```text
 snapledger/
 ├── .github/
 │   └── workflows/
-│       ├── ci-backend.yml        # Ruff lint & format checks (Python 3.12)
-│       └── ci-frontend.yml       # ESLint, typegen, tsc & Next.js build (Node 20)
+│       ├── ci-backend.yml        # Ruff lint/format & pytest (Python 3.12)
+│       └── ci-frontend.yml       # ESLint, typegen, tsc, Jest & Next.js build (Node 20)
 ├── .husky/
 │   ├── commit-msg                # Commitlint (Conventional Commits)
 │   └── pre-commit                # lint-staged (Prettier/ESLint & Ruff)
 ├── backend/
-│   ├── alembic/                  # Database migrations (5 revisions)
+│   ├── alembic/                  # Database migrations (6 revisions)
 │   ├── app/
 │   │   ├── core/                 # Config, database session, JWT security & deps
-│   │   ├── models/               # User, Transaction, Invoice, Category
+│   │   ├── models/               # User, EmailOTP, Transaction, Invoice, Category
 │   │   ├── routers/              # auth, transactions, invoices, categories, settings, smart_parse
 │   │   ├── schemas/              # Pydantic request/response schemas
-│   │   ├── services/             # smart_parse.py (Gemini + regex fallback)
+│   │   ├── services/             # email.py (Brevo OTP), smart_parse.py (Gemini + regex fallback)
 │   │   └── main.py               # FastAPI app, CORS, router mounting & /health
+│   ├── tests/                    # pytest suite (27 tests, in-memory SQLite)
 │   ├── .env.example
 │   ├── alembic.ini
 │   ├── pyproject.toml
 │   └── requirements.txt
 ├── frontend/
 │   ├── src/
-│   │   ├── app/                  # App Router pages (/, transactions, invoices, smart-parse, settings, login, register, not-found)
+│   │   ├── app/                  # App Router pages (/, transactions, invoices, smart-parse, settings, login, register, verify-email, not-found)
 │   │   ├── components/           # auth, dashboard, invoices, layout, settings, smart-parse, theme, transactions, ui
 │   │   └── lib/                  # api.ts, constants/, hooks/, schemas/ (Zod), services/, utils/
 │   ├── eslint.config.mjs
+│   ├── jest.config.ts
+│   ├── jest.setup.ts
 │   ├── next.config.ts
 │   ├── package.json
 │   └── tsconfig.json
@@ -101,8 +105,10 @@ All API routes are mounted under `/api/v1` in `backend/app/main.py` except `/hea
 | Method | Path | Auth | Description |
 | --- | --- | --- | --- |
 | `GET` | `/health` | Public | Verifies API availability and database connectivity (`SELECT 1`). |
-| `POST` | `/api/v1/auth/register` | Public | Register a new user and return a JWT `TokenResponse` (`201`). |
-| `POST` | `/api/v1/auth/login` | Public | Authenticate with email and password; returns a JWT `TokenResponse`. |
+| `POST` | `/api/v1/auth/register` | Public | Register a new unverified user, store hashed 6-digit OTP, and send verification email (`201`). |
+| `POST` | `/api/v1/auth/login` | Public | Verify email/password, send a fresh 6-digit OTP email, and require verification before issuing a JWT. |
+| `POST` | `/api/v1/auth/verify-otp` | Public | Verify 6-digit OTP (10m expiry, 5-attempt limit), mark user verified, delete OTPs, and return JWT `TokenResponse`. |
+| `POST` | `/api/v1/auth/resend-otp` | Public | Resend a new 6-digit OTP email (enforces 60-second cooldown → `429`). |
 | `GET` | `/api/v1/auth/me` | Required | Return the authenticated user profile. |
 | `GET` | `/api/v1/transactions/` | Required | List transactions with filters (`search`, `category`, `type`, `source`, `date_from`, `date_to`, `limit`, `offset`). |
 | `POST` | `/api/v1/transactions/` | Required | Create a new transaction (`201`). |
@@ -141,6 +147,10 @@ Defined in `backend/app/core/config.py` (template in `backend/.env.example`):
 | `JWT_EXPIRE_MINUTES` | Optional | `10080` (7 days) | Access token lifetime in minutes. |
 | `AI_API_KEY` | Optional | `None` | Google Gemini API key for Smart Parse LLM extraction; falls back to regex heuristics if unset. |
 | `AI_MODEL` | Optional | `gemini-2.5-flash` | Gemini model name used by Smart Parse. |
+| `BREVO_API_KEY` | Optional | `None` | Brevo v3 API key (Restricted → Transactional email: All). If unset, OTPs are logged as `[DEV OTP]` instead of sending email. |
+| `BREVO_SENDER_EMAIL` | Optional | `no-reply@snapledger.local` | Verified sender email address in Brevo. |
+| `BREVO_SENDER_NAME` | Optional | `SnapLedger` | Display name for outgoing OTP emails. |
+| `BREVO_OTP_TEMPLATE_ID` | Optional | `None` | Brevo Dynamic Template ID (`params: user_name, otp_code, expires_in`). Falls back to inline HTML if unset. |
 
 ### Frontend (`frontend/.env.local`)
 
@@ -209,6 +219,7 @@ Open `http://localhost:3000` in your browser.
 ```bash
 python -m ruff check .
 python -m ruff format --check .
+python -m pytest
 ```
 
 **Frontend** (from `frontend/`):
@@ -217,14 +228,15 @@ python -m ruff format --check .
 npm run lint
 npx next typegen
 npx tsc --noEmit
+npm run test:ci
 npm run build
 ```
 
 ## CI/CD & Branch Workflow
 
 - **Pull Request Workflow:** Changes are validated via GitHub Actions on pushes and pull requests targeting `main`:
-  - [`ci-backend.yml`](.github/workflows/ci-backend.yml) — Triggers on `backend/**` changes; installs `requirements.txt` on Python 3.12 and runs `ruff check .` and `ruff format --check .`.
-  - [`ci-frontend.yml`](.github/workflows/ci-frontend.yml) — Triggers on `frontend/**` changes; runs `npm ci`, `npm run lint`, `npx next typegen`, `npx tsc --noEmit`, and `npm run build` on Node 20.
+  - [`ci-backend.yml`](.github/workflows/ci-backend.yml) — Triggers on `backend/**` changes; installs `requirements.txt` on Python 3.12 and runs `ruff check .`, `ruff format --check .`, and `python -m pytest` (27 tests).
+  - [`ci-frontend.yml`](.github/workflows/ci-frontend.yml) — Triggers on `frontend/**` changes; runs `npm ci`, `npm run lint`, `npx next typegen`, `npx tsc --noEmit`, `npm run test:ci` (33 suites / 122 tests), and `npm run build` on Node 20.
 - **Git Hooks (Root `package.json` + `.husky/`):**
   - `pre-commit` runs `lint-staged` (Prettier + ESLint on `frontend/**/*.{ts,tsx}`, Ruff check/format on `backend/**/*.py`).
   - `commit-msg` enforces [Conventional Commits](https://www.conventionalcommits.org/) via `commitlint`.
@@ -232,4 +244,4 @@ npm run build
 ## Roadmap / Future Enhancements
 
 - Move profile avatar storage from PostgreSQL base64 data URLs to object storage (e.g., Cloudflare R2, S3, or Cloudinary).
-- Add automated backend tests (`pytest` is installed in `backend/requirements.txt`, with no test suite yet) and frontend tests (root `npm test` is currently a placeholder).
+- Add Playwright end-to-end tests covering full browser auth, dashboard, and invoice flows.
