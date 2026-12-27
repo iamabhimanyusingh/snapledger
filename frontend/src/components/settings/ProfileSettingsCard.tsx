@@ -68,7 +68,7 @@ export function ProfileSettingsCard() {
       return;
     }
     if (avatarUrl) {
-      setMenuOpen((prev) => !prev);
+      setMenuOpen((previousValue) => !previousValue);
       return;
     }
     fileInputRef.current?.click();
@@ -100,9 +100,11 @@ export function ProfileSettingsCard() {
     try {
       const updated = await uploadAvatar(file);
       updateUser({ avatar_url: updated.avatar_url ?? null });
-    } catch (err) {
+    } catch (caughtError) {
       setAvatarError(
-        err instanceof Error ? err.message : API_ERRORS.saveAvatarFailed,
+        caughtError instanceof Error
+          ? caughtError.message
+          : API_ERRORS.saveAvatarFailed,
       );
     } finally {
       setSavingAvatar(false);
@@ -116,9 +118,11 @@ export function ProfileSettingsCard() {
     try {
       const updated = await removeAvatar();
       updateUser({ avatar_url: updated.avatar_url ?? null });
-    } catch (err) {
+    } catch (caughtError) {
       setAvatarError(
-        err instanceof Error ? err.message : API_ERRORS.deleteAvatarFailed,
+        caughtError instanceof Error
+          ? caughtError.message
+          : API_ERRORS.deleteAvatarFailed,
       );
     } finally {
       setSavingAvatar(false);

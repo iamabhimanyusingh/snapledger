@@ -58,9 +58,11 @@ export default function SettingsPage() {
     try {
       const response = await listCategories();
       setCategories(response.items);
-    } catch (err) {
+    } catch (caughtError) {
       setError(
-        err instanceof Error ? err.message : API_ERRORS.loadCategoriesFailed,
+        caughtError instanceof Error
+          ? caughtError.message
+          : API_ERRORS.loadCategoriesFailed,
       );
     }
   }, []);
@@ -69,26 +71,26 @@ export default function SettingsPage() {
     let cancelled = false;
 
     Promise.allSettled([listCategories(), getSettings()])
-      .then(([catResult, setResult]) => {
+      .then(([categoriesResult, settingsResult]) => {
         if (cancelled) {
           return;
         }
-        if (catResult.status === "fulfilled") {
-          setCategories(catResult.value.items);
+        if (categoriesResult.status === "fulfilled") {
+          setCategories(categoriesResult.value.items);
         } else {
           setError(
-            catResult.reason instanceof Error
-              ? catResult.reason.message
+            categoriesResult.reason instanceof Error
+              ? categoriesResult.reason.message
               : API_ERRORS.loadCategoriesFailed,
           );
         }
 
-        if (setResult.status === "fulfilled") {
-          setSettings(setResult.value);
+        if (settingsResult.status === "fulfilled") {
+          setSettings(settingsResult.value);
         } else {
           setError(
-            setResult.reason instanceof Error
-              ? setResult.reason.message
+            settingsResult.reason instanceof Error
+              ? settingsResult.reason.message
               : API_ERRORS.loadSettingsFailed,
           );
         }
@@ -129,9 +131,11 @@ export default function SettingsPage() {
       await createCategory(payload);
       setDrawerOpen(false);
       await fetchCategories();
-    } catch (err) {
+    } catch (caughtError) {
       setDrawerError(
-        err instanceof Error ? err.message : API_ERRORS.saveCategoryFailed,
+        caughtError instanceof Error
+          ? caughtError.message
+          : API_ERRORS.saveCategoryFailed,
       );
     }
   };
@@ -142,9 +146,11 @@ export default function SettingsPage() {
       await updateCategory(id, payload);
       setDrawerOpen(false);
       await fetchCategories();
-    } catch (err) {
+    } catch (caughtError) {
       setDrawerError(
-        err instanceof Error ? err.message : API_ERRORS.saveCategoryFailed,
+        caughtError instanceof Error
+          ? caughtError.message
+          : API_ERRORS.saveCategoryFailed,
       );
     }
   };
@@ -163,10 +169,14 @@ export default function SettingsPage() {
     try {
       await deleteCategory(category.id);
       setPendingDelete(null);
-      setCategories((prev) => prev.filter((item) => item.id !== category.id));
-    } catch (err) {
+      setCategories((previousValue) =>
+        previousValue.filter((item) => item.id !== category.id),
+      );
+    } catch (caughtError) {
       setError(
-        err instanceof Error ? err.message : API_ERRORS.deleteCategoryFailed,
+        caughtError instanceof Error
+          ? caughtError.message
+          : API_ERRORS.deleteCategoryFailed,
       );
     } finally {
       setDeletingId(null);

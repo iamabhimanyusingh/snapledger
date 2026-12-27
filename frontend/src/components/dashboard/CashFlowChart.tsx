@@ -131,8 +131,8 @@ export function buildMonthlyCashFlow(
     });
   }
 
-  for (const tx of transactions) {
-    const key = tx.transaction_date.slice(
+  for (const transactionItem of transactions) {
+    const key = transactionItem.transaction_date.slice(
       NumberValues.zero,
       NumberValues.seven,
     );
@@ -140,10 +140,10 @@ export function buildMonthlyCashFlow(
     if (!bucket) {
       continue;
     }
-    if (tx.type === "income") {
-      bucket.income += tx.amount;
+    if (transactionItem.type === "income") {
+      bucket.income += transactionItem.amount;
     } else {
-      bucket.expense += tx.amount;
+      bucket.expense += transactionItem.amount;
     }
   }
 

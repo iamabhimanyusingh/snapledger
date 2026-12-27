@@ -81,8 +81,12 @@ export function MonthlyBudgetCard({
       });
       setSaved(true);
       window.setTimeout(() => setSaved(false), NumberValues.threeThousand);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save settings.");
+    } catch (caughtError) {
+      setError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "Failed to save settings.",
+      );
     } finally {
       setSaving(false);
     }

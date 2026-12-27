@@ -60,9 +60,11 @@ export default function SmartParsePage() {
         offset: NumberValues.zero,
       });
       setPendingItems(response.items.filter((item) => !item.is_verified));
-    } catch (err) {
+    } catch (caughtError) {
       setError(
-        err instanceof Error ? err.message : API_ERRORS.loadTransactionsFailed,
+        caughtError instanceof Error
+          ? caughtError.message
+          : API_ERRORS.loadTransactionsFailed,
       );
     } finally {
       setLoadingPending(false);
@@ -81,11 +83,11 @@ export default function SmartParsePage() {
           setPendingItems(response.items.filter((item) => !item.is_verified));
         }
       })
-      .catch((err: unknown) => {
+      .catch((caughtError: unknown) => {
         if (!cancelled) {
           setError(
-            err instanceof Error
-              ? err.message
+            caughtError instanceof Error
+              ? caughtError.message
               : API_ERRORS.loadTransactionsFailed,
           );
         }
@@ -117,14 +119,16 @@ export default function SmartParsePage() {
 
       if (extracted) {
         setDraft(extracted);
-        setDraftVersion((prev) => prev + NumberValues.one);
+        setDraftVersion((previousValue) => previousValue + NumberValues.one);
         setRawText("");
         setSelectedFile(null);
-        setFileResetTick((prev) => prev + NumberValues.one);
+        setFileResetTick((previousValue) => previousValue + NumberValues.one);
       }
-    } catch (err) {
+    } catch (caughtError) {
       setError(
-        err instanceof Error ? err.message : API_ERRORS.smartParseFailed,
+        caughtError instanceof Error
+          ? caughtError.message
+          : API_ERRORS.smartParseFailed,
       );
     } finally {
       setExtracting(false);
@@ -151,9 +155,11 @@ export default function SmartParsePage() {
         await fetchPendingItems();
       }
       notifyPendingReviewUpdated();
-    } catch (err) {
+    } catch (caughtError) {
       setSubmitError(
-        err instanceof Error ? err.message : API_ERRORS.saveTransactionFailed,
+        caughtError instanceof Error
+          ? caughtError.message
+          : API_ERRORS.saveTransactionFailed,
       );
     } finally {
       setSavingMode(null);
@@ -170,13 +176,15 @@ export default function SmartParsePage() {
     setError(null);
     try {
       await updateTransaction(transaction.id, { is_verified: true });
-      setPendingItems((prev) =>
-        prev.filter((item) => item.id !== transaction.id),
+      setPendingItems((previousValue) =>
+        previousValue.filter((item) => item.id !== transaction.id),
       );
       notifyPendingReviewUpdated();
-    } catch (err) {
+    } catch (caughtError) {
       setError(
-        err instanceof Error ? err.message : API_ERRORS.verifyTransactionFailed,
+        caughtError instanceof Error
+          ? caughtError.message
+          : API_ERRORS.verifyTransactionFailed,
       );
     } finally {
       setVerifyingId(null);

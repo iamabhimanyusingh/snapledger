@@ -34,11 +34,11 @@ export default function RegisterPage() {
   const [submitting, setSubmitting] = useState(false);
 
   const clearFieldError = (field: string) => {
-    setFieldErrors((prev) => {
-      if (!prev[field]) {
-        return prev;
+    setFieldErrors((previousValue) => {
+      if (!previousValue[field]) {
+        return previousValue;
       }
-      const next = { ...prev };
+      const next = { ...previousValue };
       delete next[field];
       return next;
     });
@@ -80,9 +80,11 @@ export default function RegisterPage() {
       router.push(
         `${AUTH_CONFIG.verifyEmailRoute}?email=${encodeURIComponent(response.email)}`,
       );
-    } catch (err) {
+    } catch (caughtError) {
       setSubmitError(
-        err instanceof Error ? err.message : API_ERRORS.registerFailed,
+        caughtError instanceof Error
+          ? caughtError.message
+          : API_ERRORS.registerFailed,
       );
     } finally {
       setSubmitting(false);
@@ -167,7 +169,9 @@ export default function RegisterPage() {
                     ? LOGIN_COPY.hidePasswordAria
                     : LOGIN_COPY.showPasswordAria
                 }
-                onClick={() => setShowPassword((prev) => !prev)}
+                onClick={() =>
+                  setShowPassword((previousValue) => !previousValue)
+                }
                 className="absolute right-2.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded text-on-surface-subtle hover:text-on-surface cursor-pointer"
               >
                 {showPassword ? (

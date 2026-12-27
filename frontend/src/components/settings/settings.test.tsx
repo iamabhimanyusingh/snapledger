@@ -106,7 +106,7 @@ describe("Settings components", () => {
     const onAdd = jest.fn();
     const onEdit = jest.fn();
     const onDelete = jest.fn();
-    const cat = {
+    const categoryItem = {
       id: uuid,
       user_id: uuid,
       name: "Software",
@@ -129,7 +129,7 @@ describe("Settings components", () => {
 
     rerender(
       <CategoriesCard
-        items={[cat]}
+        items={[categoryItem]}
         loading={false}
         deletingId={null}
         onAdd={onAdd}
@@ -139,9 +139,9 @@ describe("Settings components", () => {
     );
     expect(screen.getByText("Software")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Edit Software/i }));
-    expect(onEdit).toHaveBeenCalledWith(cat);
+    expect(onEdit).toHaveBeenCalledWith(categoryItem);
     fireEvent.click(screen.getByRole("button", { name: /Delete Software/i }));
-    expect(onDelete).toHaveBeenCalledWith(cat);
+    expect(onDelete).toHaveBeenCalledWith(categoryItem);
   });
 
   it("validates and submits CategoryDrawer", async () => {

@@ -156,9 +156,11 @@ export default function InvoicesPage() {
       });
       setItems(response.items);
       setTotal(response.total);
-    } catch (err) {
+    } catch (caughtError) {
       setError(
-        err instanceof Error ? err.message : API_ERRORS.loadInvoicesFailed,
+        caughtError instanceof Error
+          ? caughtError.message
+          : API_ERRORS.loadInvoicesFailed,
       );
       setItems([]);
       setTotal(NumberValues.zero);
@@ -183,10 +185,12 @@ export default function InvoicesPage() {
           setError(null);
         }
       })
-      .catch((err: unknown) => {
+      .catch((caughtError: unknown) => {
         if (!cancelled) {
           setError(
-            err instanceof Error ? err.message : API_ERRORS.loadInvoicesFailed,
+            caughtError instanceof Error
+              ? caughtError.message
+              : API_ERRORS.loadInvoicesFailed,
           );
           setItems([]);
           setTotal(NumberValues.zero);
@@ -236,9 +240,11 @@ export default function InvoicesPage() {
       setSelectedId(created.id);
       setOffset(NumberValues.zero);
       await fetchInvoices();
-    } catch (err) {
+    } catch (caughtError) {
       setDrawerError(
-        err instanceof Error ? err.message : API_ERRORS.saveInvoiceFailed,
+        caughtError instanceof Error
+          ? caughtError.message
+          : API_ERRORS.saveInvoiceFailed,
       );
     }
   };
@@ -249,9 +255,11 @@ export default function InvoicesPage() {
       await updateInvoice(id, payload);
       setDrawerOpen(false);
       await fetchInvoices();
-    } catch (err) {
+    } catch (caughtError) {
       setDrawerError(
-        err instanceof Error ? err.message : API_ERRORS.saveInvoiceFailed,
+        caughtError instanceof Error
+          ? caughtError.message
+          : API_ERRORS.saveInvoiceFailed,
       );
     }
   };
@@ -262,10 +270,10 @@ export default function InvoicesPage() {
     try {
       await updateInvoice(invoice.id, { status: "sent" });
       await fetchInvoices();
-    } catch (err) {
+    } catch (caughtError) {
       setError(
-        err instanceof Error
-          ? err.message
+        caughtError instanceof Error
+          ? caughtError.message
           : API_ERRORS.updateInvoiceStatusFailed,
       );
     } finally {
@@ -279,10 +287,10 @@ export default function InvoicesPage() {
     try {
       await markInvoicePaid(invoice.id);
       await fetchInvoices();
-    } catch (err) {
+    } catch (caughtError) {
       setError(
-        err instanceof Error
-          ? err.message
+        caughtError instanceof Error
+          ? caughtError.message
           : API_ERRORS.updateInvoiceStatusFailed,
       );
     } finally {
@@ -314,9 +322,11 @@ export default function InvoicesPage() {
       } else {
         await fetchInvoices();
       }
-    } catch (err) {
+    } catch (caughtError) {
       setError(
-        err instanceof Error ? err.message : API_ERRORS.deleteInvoiceFailed,
+        caughtError instanceof Error
+          ? caughtError.message
+          : API_ERRORS.deleteInvoiceFailed,
       );
     } finally {
       setBusyId(null);

@@ -48,7 +48,7 @@ export default function DashboardPage() {
         offset: NumberValues.zero,
       }),
     ])
-      .then(([txResult, invResult]) => {
+      .then(([transactionsResult, invoicesResult]) => {
         if (cancelled) {
           return;
         }
@@ -56,24 +56,24 @@ export default function DashboardPage() {
 
         const nextErrors: string[] = [];
 
-        if (txResult.status === "fulfilled") {
-          setTransactions(txResult.value.items);
+        if (transactionsResult.status === "fulfilled") {
+          setTransactions(transactionsResult.value.items);
         } else {
           setTransactions([]);
           nextErrors.push(
-            txResult.reason instanceof Error
-              ? txResult.reason.message
+            transactionsResult.reason instanceof Error
+              ? transactionsResult.reason.message
               : DASHBOARD_ERRORS.loadTransactionsFailed,
           );
         }
 
-        if (invResult.status === "fulfilled") {
-          setInvoices(invResult.value.items);
+        if (invoicesResult.status === "fulfilled") {
+          setInvoices(invoicesResult.value.items);
         } else {
           setInvoices([]);
           nextErrors.push(
-            invResult.reason instanceof Error
-              ? invResult.reason.message
+            invoicesResult.reason instanceof Error
+              ? invoicesResult.reason.message
               : DASHBOARD_ERRORS.loadInvoicesFailed,
           );
         }
@@ -96,14 +96,17 @@ export default function DashboardPage() {
     let totalIncome = NumberValues.zero;
     const expensesByCategory = new Map<string, number>();
 
-    for (const tx of transactions) {
-      if (tx.type === "income") {
-        totalIncome += tx.amount;
+    for (const transactionItem of transactions) {
+      if (transactionItem.type === "income") {
+        totalIncome += transactionItem.amount;
       } else {
-        totalSpend += tx.amount;
+        totalSpend += transactionItem.amount;
         const current =
-          expensesByCategory.get(tx.category) ?? NumberValues.zero;
-        expensesByCategory.set(tx.category, current + tx.amount);
+          expensesByCategory.get(transactionItem.category) ?? NumberValues.zero;
+        expensesByCategory.set(
+          transactionItem.category,
+          current + transactionItem.amount,
+        );
       }
     }
 
@@ -111,9 +114,9 @@ export default function DashboardPage() {
 
     let pendingInvoicesAmount = NumberValues.zero;
     let pendingInvoicesCount = NumberValues.zero;
-    for (const inv of invoices) {
-      if (inv.status === "sent" || inv.status === "overdue") {
-        pendingInvoicesAmount += inv.amount;
+    for (const invoiceItem of invoices) {
+      if (invoiceItem.status === "sent" || invoiceItem.status === "overdue") {
+        pendingInvoicesAmount += invoiceItem.amount;
         pendingInvoicesCount += NumberValues.one;
       }
     }
@@ -160,7 +163,9 @@ export default function DashboardPage() {
                   message={message}
                   dismissLabel={DASHBOARD_ERRORS.dismissLabel}
                   onDismiss={() =>
-                    setErrors((prev) => prev.filter((_, idx) => idx !== index))
+                    setErrors((previousValue) =>
+                      previousValue.filter((_, idx) => idx !== index),
+                    )
                   }
                 />
               ))}

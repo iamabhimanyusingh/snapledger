@@ -1,12 +1,13 @@
 import { ApiError, apiFetch } from "@/lib/api";
 import { API_ERRORS } from "@/lib/constants/api";
 import { AUTH_CONFIG } from "@/lib/constants/auth";
+import { HttpStatusCode } from "@/lib/constants/http";
 
 function mockResponse(
   body: unknown,
   init: { status?: number; contentType?: string } = {},
 ): Response {
-  const status = init.status ?? 200;
+  const status = init.status ?? HttpStatusCode.ok;
   const contentType = init.contentType ?? "application/json";
   return {
     ok: status >= 200 && status < 300,
@@ -80,7 +81,7 @@ describe("apiFetch", () => {
 
   it("returns undefined for 204 No Content responses", async () => {
     (global.fetch as jest.Mock).mockResolvedValue(
-      mockResponse(null, { status: 204 }),
+      mockResponse(null, { status: HttpStatusCode.noContent }),
     );
 
     const result = await apiFetch("/api/v1/transactions/1", {
@@ -94,33 +95,42 @@ describe("apiFetch", () => {
 
     await expect(apiFetch("/health")).rejects.toMatchObject({
       name: "ApiError",
-      status: 0,
+      status: HttpStatusCode.networkError,
       message: API_ERRORS.networkError,
     });
   });
 
   it("extracts string, array, and fallback error messages from non-OK responses", async () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce(
-      mockResponse({ detail: "Transaction not found" }, { status: 404 }),
+      mockResponse(
+        { detail: "Transaction not found" },
+        { status: HttpStatusCode.notFound },
+      ),
     );
     await expect(apiFetch("/api/v1/transactions/missing")).rejects.toThrow(
       "Transaction not found",
     );
 
     (global.fetch as jest.Mock).mockResolvedValueOnce(
-      mockResponse({ detail: [{ msg: "Field required" }] }, { status: 422 }),
+      mockResponse(
+        { detail: [{ msg: "Field required" }] },
+        { status: HttpStatusCode.unprocessableEntity },
+      ),
     );
     await expect(apiFetch("/api/v1/transactions/")).rejects.toThrow(
       "Field required",
     );
 
     (global.fetch as jest.Mock).mockResolvedValueOnce(
-      mockResponse("Bad gateway", { status: 502, contentType: "text/plain" }),
+      mockResponse("Bad gateway", {
+        status: HttpStatusCode.badGateway,
+        contentType: "text/plain",
+      }),
     );
     await expect(apiFetch("/health")).rejects.toThrow("Bad gateway");
 
     (global.fetch as jest.Mock).mockResolvedValueOnce(
-      mockResponse({}, { status: 500 }),
+      mockResponse({}, { status: HttpStatusCode.internalServerError }),
     );
     await expect(apiFetch("/health")).rejects.toThrow(
       API_ERRORS.unexpectedError,
@@ -133,7 +143,10 @@ describe("apiFetch", () => {
       .mockImplementation(() => {});
     window.localStorage.setItem(AUTH_CONFIG.tokenStorageKey, "expired-token");
     (global.fetch as jest.Mock).mockResolvedValue(
-      mockResponse({ detail: "Invalid token" }, { status: 401 }),
+      mockResponse(
+        { detail: "Invalid token" },
+        { status: HttpStatusCode.unauthorized },
+      ),
     );
 
     await expect(apiFetch("/api/v1/auth/me")).rejects.toBeInstanceOf(ApiError);
@@ -144,7 +157,10 @@ describe("apiFetch", () => {
   it("keeps token on 401 when skipAuthRedirect is true", async () => {
     window.localStorage.setItem(AUTH_CONFIG.tokenStorageKey, "keep-token");
     (global.fetch as jest.Mock).mockResolvedValue(
-      mockResponse({ detail: "Unauthorized" }, { status: 401 }),
+      mockResponse(
+        { detail: "Unauthorized" },
+        { status: HttpStatusCode.unauthorized },
+      ),
     );
 
     await expect(
