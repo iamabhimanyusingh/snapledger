@@ -25,6 +25,20 @@ export default function LoginPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const clearFieldError = (field: string) => {
+    setFieldErrors((previousValue) => {
+      if (!previousValue[field]) {
+        return previousValue;
+      }
+      const next = { ...previousValue };
+      delete next[field];
+      return next;
+    });
+    if (submitError) {
+      setSubmitError(null);
+    }
+  };
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFieldErrors({});
@@ -49,9 +63,11 @@ export default function LoginPage() {
       router.push(
         `${AUTH_CONFIG.verifyEmailRoute}?email=${encodeURIComponent(response.email)}`,
       );
-    } catch (err) {
+    } catch (caughtError) {
       setSubmitError(
-        err instanceof Error ? err.message : API_ERRORS.loginFailed,
+        caughtError instanceof Error
+          ? caughtError.message
+          : API_ERRORS.loginFailed,
       );
     } finally {
       setSubmitting(false);
@@ -82,7 +98,10 @@ export default function LoginPage() {
             label={LOGIN_COPY.emailLabel}
             placeholder={LOGIN_COPY.emailPlaceholder}
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              clearFieldError("email");
+            }}
             error={fieldErrors.email}
             required
           />
@@ -101,7 +120,10 @@ export default function LoginPage() {
                 autoComplete="current-password"
                 placeholder={LOGIN_COPY.passwordPlaceholder}
                 value={password}
-                onChange={(event) => setPassword(event.target.value)}
+                onChange={(event) => {
+                  setPassword(event.target.value);
+                  clearFieldError("password");
+                }}
                 aria-invalid={fieldErrors.password ? "true" : undefined}
                 className="w-full rounded-lg border border-border bg-surface py-2 pl-3 pr-10 text-sm text-on-surface placeholder:text-on-surface-subtle transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 required
@@ -113,7 +135,9 @@ export default function LoginPage() {
                     ? LOGIN_COPY.hidePasswordAria
                     : LOGIN_COPY.showPasswordAria
                 }
-                onClick={() => setShowPassword((prev) => !prev)}
+                onClick={() =>
+                  setShowPassword((previousValue) => !previousValue)
+                }
                 className="absolute right-2.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded text-on-surface-subtle hover:text-on-surface cursor-pointer"
               >
                 {showPassword ? (

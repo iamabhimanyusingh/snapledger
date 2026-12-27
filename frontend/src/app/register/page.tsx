@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { Check, Circle, Eye, EyeOff, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -11,9 +11,15 @@ import { Button } from "@/components/ui/Button";
 import { ErrorAlert } from "@/components/ui/ErrorAlert";
 import { Input } from "@/components/ui/Input";
 import { API_ERRORS } from "@/lib/constants/api";
-import { AUTH_CONFIG, LOGIN_COPY, REGISTER_COPY } from "@/lib/constants/auth";
+import {
+  AUTH_CONFIG,
+  LOGIN_COPY,
+  PASSWORD_REQUIREMENTS,
+  REGISTER_COPY,
+} from "@/lib/constants/auth";
 import { registerSchema } from "@/lib/schemas/auth";
 import { NumberValues } from "@/lib/constants/numbers";
+import { cn } from "@/lib/utils/format";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -26,6 +32,20 @@ export default function RegisterPage() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const clearFieldError = (field: string) => {
+    setFieldErrors((previousValue) => {
+      if (!previousValue[field]) {
+        return previousValue;
+      }
+      const next = { ...previousValue };
+      delete next[field];
+      return next;
+    });
+    if (submitError) {
+      setSubmitError(null);
+    }
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -60,9 +80,11 @@ export default function RegisterPage() {
       router.push(
         `${AUTH_CONFIG.verifyEmailRoute}?email=${encodeURIComponent(response.email)}`,
       );
-    } catch (err) {
+    } catch (caughtError) {
       setSubmitError(
-        err instanceof Error ? err.message : API_ERRORS.registerFailed,
+        caughtError instanceof Error
+          ? caughtError.message
+          : API_ERRORS.registerFailed,
       );
     } finally {
       setSubmitting(false);
@@ -95,7 +117,10 @@ export default function RegisterPage() {
             label={REGISTER_COPY.nameLabel}
             placeholder={REGISTER_COPY.namePlaceholder}
             value={name}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => {
+              setName(event.target.value);
+              clearFieldError("name");
+            }}
             error={fieldErrors.name}
             required
           />
@@ -107,7 +132,10 @@ export default function RegisterPage() {
             label={REGISTER_COPY.emailLabel}
             placeholder={REGISTER_COPY.emailPlaceholder}
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              clearFieldError("email");
+            }}
             error={fieldErrors.email}
             required
           />
@@ -126,7 +154,10 @@ export default function RegisterPage() {
                 autoComplete="new-password"
                 placeholder={REGISTER_COPY.passwordPlaceholder}
                 value={password}
-                onChange={(event) => setPassword(event.target.value)}
+                onChange={(event) => {
+                  setPassword(event.target.value);
+                  clearFieldError("password");
+                }}
                 aria-invalid={fieldErrors.password ? "true" : undefined}
                 className="w-full rounded-lg border border-border bg-surface py-2 pl-3 pr-10 text-sm text-on-surface placeholder:text-on-surface-subtle transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 required
@@ -138,7 +169,9 @@ export default function RegisterPage() {
                     ? LOGIN_COPY.hidePasswordAria
                     : LOGIN_COPY.showPasswordAria
                 }
-                onClick={() => setShowPassword((prev) => !prev)}
+                onClick={() =>
+                  setShowPassword((previousValue) => !previousValue)
+                }
                 className="absolute right-2.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded text-on-surface-subtle hover:text-on-surface cursor-pointer"
               >
                 {showPassword ? (
@@ -153,6 +186,39 @@ export default function RegisterPage() {
                 {fieldErrors.password}
               </p>
             ) : null}
+
+            <ul
+              aria-label="Password requirements"
+              className="mt-2 grid grid-cols-1 gap-1 sm:grid-cols-2"
+            >
+              {PASSWORD_REQUIREMENTS.map((rule) => {
+                const met = rule.regex.test(password);
+                return (
+                  <li
+                    key={rule.id}
+                    className={cn(
+                      "flex items-center gap-1.5 text-xs transition-colors duration-150",
+                      met
+                        ? "text-success font-medium"
+                        : "text-on-surface-subtle",
+                    )}
+                  >
+                    {met ? (
+                      <Check
+                        className="h-3.5 w-3.5 shrink-0"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Circle
+                        className="h-3 w-3 shrink-0 opacity-60"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span>{rule.label}</span>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
 
           <Input
@@ -162,7 +228,10 @@ export default function RegisterPage() {
             label={REGISTER_COPY.confirmPasswordLabel}
             placeholder={REGISTER_COPY.confirmPasswordPlaceholder}
             value={confirmPassword}
-            onChange={(event) => setConfirmPassword(event.target.value)}
+            onChange={(event) => {
+              setConfirmPassword(event.target.value);
+              clearFieldError("confirmPassword");
+            }}
             error={fieldErrors.confirmPassword}
             required
           />

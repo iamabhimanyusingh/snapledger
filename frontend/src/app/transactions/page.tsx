@@ -93,9 +93,11 @@ export default function TransactionsPage() {
 
       setItems(response.items);
       setTotal(response.total);
-    } catch (err) {
+    } catch (caughtError) {
       setError(
-        err instanceof Error ? err.message : API_ERRORS.loadTransactionsFailed,
+        caughtError instanceof Error
+          ? caughtError.message
+          : API_ERRORS.loadTransactionsFailed,
       );
       setItems([]);
       setTotal(NumberValues.zero);
@@ -127,11 +129,11 @@ export default function TransactionsPage() {
           setError(null);
         }
       })
-      .catch((err: unknown) => {
+      .catch((caughtError: unknown) => {
         if (!cancelled) {
           setError(
-            err instanceof Error
-              ? err.message
+            caughtError instanceof Error
+              ? caughtError.message
               : API_ERRORS.loadTransactionsFailed,
           );
           setItems([]);
@@ -194,9 +196,11 @@ export default function TransactionsPage() {
       setOffset(NumberValues.zero);
       await fetchTransactions();
       notifyPendingReviewUpdated();
-    } catch (err) {
+    } catch (caughtError) {
       setDrawerError(
-        err instanceof Error ? err.message : API_ERRORS.saveTransactionFailed,
+        caughtError instanceof Error
+          ? caughtError.message
+          : API_ERRORS.saveTransactionFailed,
       );
     }
   };
@@ -208,9 +212,11 @@ export default function TransactionsPage() {
       setDrawerOpen(false);
       await fetchTransactions();
       notifyPendingReviewUpdated();
-    } catch (err) {
+    } catch (caughtError) {
       setDrawerError(
-        err instanceof Error ? err.message : API_ERRORS.saveTransactionFailed,
+        caughtError instanceof Error
+          ? caughtError.message
+          : API_ERRORS.saveTransactionFailed,
       );
     }
   };
@@ -237,9 +243,11 @@ export default function TransactionsPage() {
       } else {
         await fetchTransactions();
       }
-    } catch (err) {
+    } catch (caughtError) {
       setError(
-        err instanceof Error ? err.message : API_ERRORS.deleteTransactionFailed,
+        caughtError instanceof Error
+          ? caughtError.message
+          : API_ERRORS.deleteTransactionFailed,
       );
     } finally {
       setDeletingId(null);

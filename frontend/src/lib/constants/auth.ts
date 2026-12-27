@@ -66,6 +66,8 @@ export const REGISTER_COPY = {
   emailPlaceholder: "you@domain.com",
   passwordLabel: "Password",
   passwordPlaceholder: "At least 8 characters",
+  passwordHint:
+    "Use 8+ characters with uppercase, lowercase, a number, and a special character.",
   confirmPasswordLabel: "Confirm Password",
   confirmPasswordPlaceholder: "Re-enter your password",
   submitButton: "Create Account",
@@ -80,9 +82,23 @@ export const AUTH_VALIDATION_MESSAGES = {
   emailInvalid: "Please enter a valid email address.",
   passwordRequired: "Password is required.",
   passwordMinLength: "Password must be at least 8 characters.",
+  passwordStrength:
+    "Password must include uppercase, lowercase, a number, and a special character.",
   passwordsMismatch: "Passwords do not match.",
   otpCodeInvalid: "Please enter a valid 6-digit numeric code.",
 } as const;
+
+export const PASSWORD_REQUIREMENTS = [
+  { id: "length", label: "At least 8 characters", regex: /^.{8,}$/ },
+  { id: "uppercase", label: "One uppercase letter (A–Z)", regex: /[A-Z]/ },
+  { id: "lowercase", label: "One lowercase letter (a–z)", regex: /[a-z]/ },
+  { id: "digit", label: "One number (0–9)", regex: /\d/ },
+  {
+    id: "special",
+    label: "One special character (!@#$...)",
+    regex: /[^A-Za-z0-9]/,
+  },
+] as const;
 
 export const VERIFY_EMAIL_COPY = {
   title: "Verify your email",

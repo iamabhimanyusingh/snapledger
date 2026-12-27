@@ -56,11 +56,13 @@ describe("Frontend constants integrity", () => {
     for (const status of INVOICE_SUMMARY_STATUSES) {
       expect(INVOICE_STATUS_DISPLAY[status]).toBeDefined();
       expect(
-        INVOICE_STATUS_FORM_OPTIONS.some((opt) => opt.value === status),
+        INVOICE_STATUS_FORM_OPTIONS.some(
+          (optionItem) => optionItem.value === status,
+        ),
       ).toBe(true);
-      expect(INVOICE_TAB_OPTIONS.some((opt) => opt.value === status)).toBe(
-        true,
-      );
+      expect(
+        INVOICE_TAB_OPTIONS.some((optionItem) => optionItem.value === status),
+      ).toBe(true);
     }
   });
 

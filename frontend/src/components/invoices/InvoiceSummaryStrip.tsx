@@ -38,10 +38,10 @@ export function InvoiceSummaryStrip({ items }: InvoiceSummaryStripProps) {
   const totals = items.reduce<
     Record<InvoiceStatusValue, { amount: number; count: number }>
   >(
-    (acc, item) => {
-      acc[item.status].amount += item.amount;
-      acc[item.status].count += NumberValues.one;
-      return acc;
+    (accumulatorValue, item) => {
+      accumulatorValue[item.status].amount += item.amount;
+      accumulatorValue[item.status].count += NumberValues.one;
+      return accumulatorValue;
     },
     {
       draft: { amount: NumberValues.zero, count: NumberValues.zero },

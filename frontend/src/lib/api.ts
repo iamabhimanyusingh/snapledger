@@ -1,5 +1,6 @@
 import { API_CONFIG, API_ERRORS } from "@/lib/constants/api";
 import { AUTH_CONFIG, PUBLIC_AUTH_ROUTES } from "@/lib/constants/auth";
+import { HttpStatusCode } from "@/lib/constants/http";
 import { NumberValues } from "@/lib/constants/numbers";
 
 export class ApiError extends Error {
@@ -131,14 +132,14 @@ export async function apiFetch<T>(
             : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError(API_ERRORS.networkError, NumberValues.zero);
+    throw new ApiError(API_ERRORS.networkError, HttpStatusCode.networkError);
   }
 
-  if (response.status === NumberValues.fourHundredOne && !skipAuthRedirect) {
+  if (response.status === HttpStatusCode.unauthorized && !skipAuthRedirect) {
     handleUnauthorized();
   }
 
-  if (response.status === NumberValues.twoHundredFour) {
+  if (response.status === HttpStatusCode.noContent) {
     return undefined as T;
   }
 

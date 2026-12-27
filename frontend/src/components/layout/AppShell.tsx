@@ -75,7 +75,7 @@ export function AppShell({ children }: AppShellProps) {
 
   useEffect(() => {
     const handleRefresh = () => {
-      setRefreshTick((prev) => prev + NumberValues.one);
+      setRefreshTick((previousValue) => previousValue + NumberValues.one);
     };
     window.addEventListener(PENDING_REVIEW_EVENT, handleRefresh);
     return () => {

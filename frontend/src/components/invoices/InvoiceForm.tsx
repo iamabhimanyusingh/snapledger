@@ -99,7 +99,10 @@ export function InvoiceForm({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const addLineItem = () => {
-    setLineItems((prev) => [...prev, { description: "", qty: "1", rate: "" }]);
+    setLineItems((previousValue) => [
+      ...previousValue,
+      { description: "", qty: "1", rate: "" },
+    ]);
   };
 
   const updateLineItem = (
@@ -107,15 +110,17 @@ export function InvoiceForm({
     key: keyof EditableLineItem,
     value: string,
   ) => {
-    setLineItems((prev) =>
-      prev.map((item, idx) =>
+    setLineItems((previousValue) =>
+      previousValue.map((item, idx) =>
         idx === index ? { ...item, [key]: value } : item,
       ),
     );
   };
 
   const removeLineItem = (index: number) => {
-    setLineItems((prev) => prev.filter((_, idx) => idx !== index));
+    setLineItems((previousValue) =>
+      previousValue.filter((_, idx) => idx !== index),
+    );
   };
 
   const computeTotalFromItems = (items: EditableLineItem[], tax: string) => {

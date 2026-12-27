@@ -43,9 +43,11 @@ export function PreferencesCard({
         () => setCurrencySaved(false),
         NumberValues.twoThousandFiveHundred,
       );
-    } catch (err) {
+    } catch (caughtError) {
       setError(
-        err instanceof Error ? err.message : API_ERRORS.saveSettingsFailed,
+        caughtError instanceof Error
+          ? caughtError.message
+          : API_ERRORS.saveSettingsFailed,
       );
     } finally {
       setSaving(false);

@@ -36,12 +36,28 @@ function VerifyEmailContent() {
       return;
     }
     const timer = window.setInterval(() => {
-      setCooldown((prev) =>
-        prev > NumberValues.zero ? prev - NumberValues.one : NumberValues.zero,
+      setCooldown((previousValue) =>
+        previousValue > NumberValues.zero
+          ? previousValue - NumberValues.one
+          : NumberValues.zero,
       );
     }, NumberValues.oneThousand);
     return () => window.clearInterval(timer);
   }, [cooldown]);
+
+  const clearFieldError = (field: string) => {
+    setFieldErrors((previousValue) => {
+      if (!previousValue[field]) {
+        return previousValue;
+      }
+      const next = { ...previousValue };
+      delete next[field];
+      return next;
+    });
+    if (submitError) {
+      setSubmitError(null);
+    }
+  };
 
   const handleVerify = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -65,9 +81,11 @@ function VerifyEmailContent() {
     setSubmitting(true);
     try {
       await verifyOtp(parsed.data);
-    } catch (err) {
+    } catch (caughtError) {
       setSubmitError(
-        err instanceof Error ? err.message : API_ERRORS.verifyOtpFailed,
+        caughtError instanceof Error
+          ? caughtError.message
+          : API_ERRORS.verifyOtpFailed,
       );
     } finally {
       setSubmitting(false);
@@ -94,9 +112,11 @@ function VerifyEmailContent() {
       const response = await resendOtpCode(parsed.data.email);
       setResendMessage(response.message || VERIFY_EMAIL_COPY.resendSuccess);
       setCooldown(VERIFY_EMAIL_COPY.resendCooldownSeconds);
-    } catch (err) {
+    } catch (caughtError) {
       setSubmitError(
-        err instanceof Error ? err.message : API_ERRORS.resendOtpFailed,
+        caughtError instanceof Error
+          ? caughtError.message
+          : API_ERRORS.resendOtpFailed,
       );
     } finally {
       setResending(false);
@@ -147,7 +167,10 @@ function VerifyEmailContent() {
             label={VERIFY_EMAIL_COPY.emailLabel}
             placeholder={VERIFY_EMAIL_COPY.emailPlaceholder}
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              clearFieldError("email");
+            }}
             error={fieldErrors.email}
             required
           />
@@ -161,13 +184,14 @@ function VerifyEmailContent() {
             label={VERIFY_EMAIL_COPY.codeLabel}
             placeholder={VERIFY_EMAIL_COPY.codePlaceholder}
             value={code}
-            onChange={(event) =>
+            onChange={(event) => {
               setCode(
                 event.target.value
                   .replace(/\D/g, "")
                   .slice(NumberValues.zero, NumberValues.six),
-              )
-            }
+              );
+              clearFieldError("code");
+            }}
             error={fieldErrors.code}
             className="font-mono text-center text-lg tracking-[0.4em]"
             required

@@ -21,7 +21,11 @@ export const registerSchema = z
     password: z
       .string()
       .min(NumberValues.eight, AUTH_VALIDATION_MESSAGES.passwordMinLength)
-      .max(NumberValues.oneTwentyEight),
+      .max(NumberValues.oneTwentyEight)
+      .regex(/[A-Z]/, AUTH_VALIDATION_MESSAGES.passwordStrength)
+      .regex(/[a-z]/, AUTH_VALIDATION_MESSAGES.passwordStrength)
+      .regex(/\d/, AUTH_VALIDATION_MESSAGES.passwordStrength)
+      .regex(/[^A-Za-z0-9]/, AUTH_VALIDATION_MESSAGES.passwordStrength),
     confirmPassword: z
       .string()
       .min(NumberValues.one, AUTH_VALIDATION_MESSAGES.passwordRequired),

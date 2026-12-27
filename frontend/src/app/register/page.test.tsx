@@ -41,10 +41,10 @@ describe("RegisterPage", () => {
       target: { value: "john@example.com" },
     });
     fireEvent.change(screen.getByLabelText(/^Password$/i), {
-      target: { value: "password123" },
+      target: { value: "Password123!" },
     });
     fireEvent.change(screen.getByLabelText(/Confirm Password/i), {
-      target: { value: "password123" },
+      target: { value: "Password123!" },
     });
     fireEvent.click(screen.getByRole("button", { name: /Create Account/i }));
 
@@ -52,7 +52,7 @@ describe("RegisterPage", () => {
       expect(register).toHaveBeenCalledWith({
         name: "John Doe",
         email: "john@example.com",
-        password: "password123",
+        password: "Password123!",
       });
     });
   });

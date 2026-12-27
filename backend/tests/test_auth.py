@@ -37,6 +37,15 @@ def test_register_duplicate_email_returns_409(client: TestClient):
     assert duplicate.status_code == 409
 
 
+def test_register_rejects_weak_passwords(client: TestClient):
+    for weak_pw in ["short1!", "alllowercase1!", "ALLUPPERCASE1!", "NoDigitsHere!", "NoSpecial123"]:
+        res = client.post(
+            "/api/v1/auth/register",
+            json={"name": "Weak", "email": "weak@example.com", "password": weak_pw},
+        )
+        assert res.status_code == 422, f"Expected 422 for weak password {weak_pw!r}"
+
+
 def test_login_valid_and_invalid_credentials(
     client: TestClient,
     captured_otps: dict[str, str],

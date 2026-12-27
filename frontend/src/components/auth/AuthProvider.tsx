@@ -157,7 +157,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, [router]);
 
   const updateUser = useCallback((patch: Partial<UserRead>) => {
-    setUser((prev) => (prev ? { ...prev, ...patch } : prev));
+    setUser((previousValue) =>
+      previousValue ? { ...previousValue, ...patch } : previousValue,
+    );
   }, []);
 
   const value = useMemo<AuthContextValue>(

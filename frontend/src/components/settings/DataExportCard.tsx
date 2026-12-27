@@ -32,10 +32,10 @@ export function DataExportCard() {
       setSuccessMessage(
         `${DATA_EXPORT_COPY.exportedTransactionsPrefix} ${response.items.length} ${DATA_EXPORT_COPY.exportedTransactionsSuffix}`,
       );
-    } catch (err) {
+    } catch (caughtError) {
       setError(
-        err instanceof Error
-          ? err.message
+        caughtError instanceof Error
+          ? caughtError.message
           : API_ERRORS.exportTransactionsFailed,
       );
     } finally {
@@ -57,9 +57,11 @@ export function DataExportCard() {
       setSuccessMessage(
         `${DATA_EXPORT_COPY.exportedInvoicesPrefix} ${response.items.length} ${DATA_EXPORT_COPY.exportedInvoicesSuffix}`,
       );
-    } catch (err) {
+    } catch (caughtError) {
       setError(
-        err instanceof Error ? err.message : API_ERRORS.exportInvoicesFailed,
+        caughtError instanceof Error
+          ? caughtError.message
+          : API_ERRORS.exportInvoicesFailed,
       );
     } finally {
       setExportingInvoices(false);
