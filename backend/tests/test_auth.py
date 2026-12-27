@@ -7,7 +7,10 @@ def test_health_check(client: TestClient):
     assert response.json() == {"status": "ok", "database": "connected"}
 
 
-def test_register_normalizes_email_and_returns_token(client: TestClient):
+def test_register_normalizes_email_and_requires_verification(
+    client: TestClient,
+    captured_otps: dict[str, str],
+):
     response = client.post(
         "/api/v1/auth/register",
         json={
@@ -18,11 +21,9 @@ def test_register_normalizes_email_and_returns_token(client: TestClient):
     )
     assert response.status_code == 201
     data = response.json()
-    assert data["token_type"] == "bearer"
-    assert data["access_token"]
-    assert data["user"]["email"] == "john@example.com"
-    assert data["user"]["name"] == "John Doe"
-    assert data["user"]["avatar_url"] is None
+    assert data["email"] == "john@example.com"
+    assert data["requires_verification"] is True
+    assert "john@example.com" in captured_otps
 
 
 def test_register_duplicate_email_returns_409(client: TestClient):
@@ -36,7 +37,10 @@ def test_register_duplicate_email_returns_409(client: TestClient):
     assert duplicate.status_code == 409
 
 
-def test_login_valid_and_invalid_credentials(client: TestClient):
+def test_login_valid_and_invalid_credentials(
+    client: TestClient,
+    captured_otps: dict[str, str],
+):
     client.post(
         "/api/v1/auth/register",
         json={
@@ -46,12 +50,32 @@ def test_login_valid_and_invalid_credentials(client: TestClient):
         },
     )
 
+    # First login sends OTP and requires verification
     ok = client.post(
         "/api/v1/auth/login",
         json={"email": "LOGIN@example.com", "password": "Password123!"},
     )
     assert ok.status_code == 200
-    assert ok.json()["access_token"]
+    assert ok.json()["requires_verification"] is True
+    assert ok.json()["email"] == "login@example.com"
+
+    # Verify OTP returns JWT
+    verify_res = client.post(
+        "/api/v1/auth/verify-otp",
+        json={"email": "login@example.com", "code": captured_otps["login@example.com"]},
+    )
+    assert verify_res.status_code == 200
+    assert verify_res.json()["access_token"]
+
+    # Verified user logging in again ALSO receives an OTP (2FA)
+    captured_otps.clear()
+    second_login = client.post(
+        "/api/v1/auth/login",
+        json={"email": "login@example.com", "password": "Password123!"},
+    )
+    assert second_login.status_code == 200
+    assert second_login.json()["requires_verification"] is True
+    assert "login@example.com" in captured_otps
 
     bad_pw = client.post(
         "/api/v1/auth/login",
@@ -79,3 +103,4 @@ def test_me_requires_valid_bearer_token(client: TestClient, auth_headers: dict[s
     me = client.get("/api/v1/auth/me", headers=auth_headers)
     assert me.status_code == 200
     assert me.json()["email"] == "john@example.com"
+    assert me.json()["is_verified"] is True

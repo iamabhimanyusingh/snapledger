@@ -2,6 +2,7 @@
 
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -15,6 +16,7 @@ import { registerSchema } from "@/lib/schemas/auth";
 import { NumberValues } from "@/lib/constants/numbers";
 
 export default function RegisterPage() {
+  const router = useRouter();
   const { register } = useAuth();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -50,11 +52,14 @@ export default function RegisterPage() {
 
     setSubmitting(true);
     try {
-      await register({
+      const response = await register({
         name: parsed.data.name,
         email: parsed.data.email,
         password: parsed.data.password,
       });
+      router.push(
+        `${AUTH_CONFIG.verifyEmailRoute}?email=${encodeURIComponent(response.email)}`,
+      );
     } catch (err) {
       setSubmitError(
         err instanceof Error ? err.message : API_ERRORS.registerFailed,

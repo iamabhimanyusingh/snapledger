@@ -141,96 +141,98 @@ export default function DashboardPage() {
     <>
       <DashboardHeader />
 
-      <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-6 p-4 lg:p-6">
-        <div className="lg:hidden">
-          <h1 className="text-lg font-semibold tracking-tight text-on-surface">
-            {DASHBOARD_HEADER_COPY.title}
-          </h1>
-          <p className="text-[13px] text-on-surface-subtle">
-            {DASHBOARD_HEADER_COPY.subtitle}
-          </p>
-        </div>
-
-        {errors.length > NumberValues.zero ? (
-          <div className="flex flex-col gap-2">
-            {errors.map((message, index) => (
-              <ErrorAlert
-                key={`${message}-${index}`}
-                message={message}
-                dismissLabel={DASHBOARD_ERRORS.dismissLabel}
-                onDismiss={() =>
-                  setErrors((prev) => prev.filter((_, idx) => idx !== index))
-                }
-              />
-            ))}
+      <div className="min-h-0 flex-1 lg:overflow-y-auto">
+        <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-6 p-4 lg:p-6">
+          <div className="lg:hidden">
+            <h1 className="text-lg font-semibold tracking-tight text-on-surface">
+              {DASHBOARD_HEADER_COPY.title}
+            </h1>
+            <p className="text-[13px] text-on-surface-subtle">
+              {DASHBOARD_HEADER_COPY.subtitle}
+            </p>
           </div>
-        ) : null}
 
-        {/* Top Row: 4 Equal KPI Cards matching design */}
-        <section
-          aria-label={DASHBOARD_KPI_COPY.sectionAriaLabel}
-          className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
-        >
-          <KpiCard
-            label={DASHBOARD_KPI_COPY.totalIncome.label}
-            value={formatCurrencyWhole(metrics.totalIncome)}
-            icon={<ArrowDownLeft className="h-4 w-4" aria-hidden="true" />}
-            tone="success"
-            hint={DASHBOARD_KPI_COPY.totalIncome.hint}
-            loading={loading}
-          />
-          <KpiCard
-            label={DASHBOARD_KPI_COPY.totalExpenses.label}
-            value={formatCurrencyWhole(metrics.totalSpend)}
-            icon={<ArrowUpRight className="h-4 w-4" aria-hidden="true" />}
-            tone="danger"
-            hint={DASHBOARD_KPI_COPY.totalExpenses.hint}
-            loading={loading}
-          />
-          <KpiCard
-            label={DASHBOARD_KPI_COPY.netCashFlow.label}
-            value={formatCurrencyWhole(metrics.netCashFlow)}
-            icon={<Landmark className="h-4 w-4" aria-hidden="true" />}
-            tone="indigo"
-            hint={
-              metrics.netCashFlow >= NumberValues.zero
-                ? DASHBOARD_KPI_COPY.netCashFlow.positiveHint
-                : DASHBOARD_KPI_COPY.netCashFlow.negativeHint
-            }
-            loading={loading}
-          />
-          <KpiCard
-            label={DASHBOARD_KPI_COPY.pendingInvoices.label}
-            value={formatCurrencyWhole(metrics.pendingInvoicesAmount)}
-            icon={<Clock className="h-4 w-4" aria-hidden="true" />}
-            tone="warning"
-            badgeText={`${metrics.pendingInvoicesCount} ${DASHBOARD_KPI_COPY.pendingInvoices.badgeSuffix}`}
-            hint={DASHBOARD_KPI_COPY.pendingInvoices.hint}
-            href={DASHBOARD_KPI_COPY.pendingInvoices.href}
-            loading={loading}
-          />
-        </section>
+          {errors.length > NumberValues.zero ? (
+            <div className="flex flex-col gap-2">
+              {errors.map((message, index) => (
+                <ErrorAlert
+                  key={`${message}-${index}`}
+                  message={message}
+                  dismissLabel={DASHBOARD_ERRORS.dismissLabel}
+                  onDismiss={() =>
+                    setErrors((prev) => prev.filter((_, idx) => idx !== index))
+                  }
+                />
+              ))}
+            </div>
+          ) : null}
 
-        {/* Middle Row: 65/35 Split (Cash Flow Trend + Spending by Category) */}
-        <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          <div className="lg:col-span-8">
-            <CashFlowChart data={metrics.cashFlowTrend} loading={loading} />
-          </div>
-          <div className="lg:col-span-4">
-            <CategoryChart
-              data={metrics.categoryBreakdown.items}
-              totalSpend={metrics.categoryBreakdown.total}
+          {/* Top Row: 4 Equal KPI Cards matching design */}
+          <section
+            aria-label={DASHBOARD_KPI_COPY.sectionAriaLabel}
+            className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+          >
+            <KpiCard
+              label={DASHBOARD_KPI_COPY.totalIncome.label}
+              value={formatCurrencyWhole(metrics.totalIncome)}
+              icon={<ArrowDownLeft className="h-4 w-4" aria-hidden="true" />}
+              tone="success"
+              hint={DASHBOARD_KPI_COPY.totalIncome.hint}
               loading={loading}
             />
-          </div>
-        </section>
+            <KpiCard
+              label={DASHBOARD_KPI_COPY.totalExpenses.label}
+              value={formatCurrencyWhole(metrics.totalSpend)}
+              icon={<ArrowUpRight className="h-4 w-4" aria-hidden="true" />}
+              tone="danger"
+              hint={DASHBOARD_KPI_COPY.totalExpenses.hint}
+              loading={loading}
+            />
+            <KpiCard
+              label={DASHBOARD_KPI_COPY.netCashFlow.label}
+              value={formatCurrencyWhole(metrics.netCashFlow)}
+              icon={<Landmark className="h-4 w-4" aria-hidden="true" />}
+              tone="indigo"
+              hint={
+                metrics.netCashFlow >= NumberValues.zero
+                  ? DASHBOARD_KPI_COPY.netCashFlow.positiveHint
+                  : DASHBOARD_KPI_COPY.netCashFlow.negativeHint
+              }
+              loading={loading}
+            />
+            <KpiCard
+              label={DASHBOARD_KPI_COPY.pendingInvoices.label}
+              value={formatCurrencyWhole(metrics.pendingInvoicesAmount)}
+              icon={<Clock className="h-4 w-4" aria-hidden="true" />}
+              tone="warning"
+              badgeText={`${metrics.pendingInvoicesCount} ${DASHBOARD_KPI_COPY.pendingInvoices.badgeSuffix}`}
+              hint={DASHBOARD_KPI_COPY.pendingInvoices.hint}
+              href={DASHBOARD_KPI_COPY.pendingInvoices.href}
+              loading={loading}
+            />
+          </section>
 
-        {/* Bottom Row: Recent Transactions */}
-        <RecentTransactions
-          items={metrics.recentTransactions}
-          loading={loading}
-        />
-      </main>
+          {/* Middle Row: 65/35 Split (Cash Flow Trend + Spending by Category) */}
+          <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <div className="lg:col-span-8">
+              <CashFlowChart data={metrics.cashFlowTrend} loading={loading} />
+            </div>
+            <div className="lg:col-span-4">
+              <CategoryChart
+                data={metrics.categoryBreakdown.items}
+                totalSpend={metrics.categoryBreakdown.total}
+                loading={loading}
+              />
+            </div>
+          </section>
+
+          {/* Bottom Row: Recent Transactions */}
+          <RecentTransactions
+            items={metrics.recentTransactions}
+            loading={loading}
+          />
+        </main>
+      </div>
     </>
   );
 }

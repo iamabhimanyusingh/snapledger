@@ -210,89 +210,91 @@ export default function SmartParsePage() {
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-6 p-4 lg:p-6">
-        <div className="lg:hidden">
-          <h1 className="text-lg font-semibold tracking-tight text-on-surface">
-            {SMART_PARSE_PAGE_COPY.title}
-          </h1>
-          <p className="text-[13px] text-on-surface-subtle">
-            {SMART_PARSE_PAGE_COPY.subtitle}
-          </p>
-        </div>
-
-        {error ? (
-          <ErrorAlert
-            message={error}
-            dismissLabel={SMART_PARSE_PAGE_COPY.dismissMessage}
-            onDismiss={() => setError(null)}
-          />
-        ) : null}
-
-        {successMessage ? (
-          <div
-            role="status"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-success/20 bg-success-container px-4 py-3 text-sm text-on-success-container"
-          >
-            <div className="flex items-center gap-2.5">
-              <CheckCircle2
-                className="h-4 w-4 shrink-0 text-success"
-                aria-hidden="true"
-              />
-              <p className="font-medium">{successMessage}</p>
-            </div>
-            <div className="flex items-center gap-3">
-              <Link
-                href={SMART_PARSE_PAGE_COPY.viewTransactionsHref}
-                className="font-semibold underline underline-offset-2"
-              >
-                {SMART_PARSE_PAGE_COPY.viewTransactionsLabel}
-              </Link>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={SMART_PARSE_PAGE_COPY.dismissMessage}
-                onClick={() => setSuccessMessage(null)}
-                className="h-6 w-6 text-on-success-container hover:bg-success/10"
-              >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-              </Button>
-            </div>
+      <div className="min-h-0 flex-1 lg:overflow-y-auto">
+        <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-6 p-4 lg:p-6">
+          <div className="lg:hidden">
+            <h1 className="text-lg font-semibold tracking-tight text-on-surface">
+              {SMART_PARSE_PAGE_COPY.title}
+            </h1>
+            <p className="text-[13px] text-on-surface-subtle">
+              {SMART_PARSE_PAGE_COPY.subtitle}
+            </p>
           </div>
-        ) : null}
 
-        {/* 2-Column Split: Input Panel + HITL Review Form */}
-        <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
-          <ParseInputPanel
-            key={fileResetTick}
-            mode={mode}
-            onModeChange={setMode}
-            rawText={rawText}
-            onRawTextChange={setRawText}
-            selectedFile={selectedFile}
-            onFileSelect={setSelectedFile}
-            extracting={extracting}
-            onExtract={() => void handleExtract()}
+          {error ? (
+            <ErrorAlert
+              message={error}
+              dismissLabel={SMART_PARSE_PAGE_COPY.dismissMessage}
+              onDismiss={() => setError(null)}
+            />
+          ) : null}
+
+          {successMessage ? (
+            <div
+              role="status"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-success/20 bg-success-container px-4 py-3 text-sm text-on-success-container"
+            >
+              <div className="flex items-center gap-2.5">
+                <CheckCircle2
+                  className="h-4 w-4 shrink-0 text-success"
+                  aria-hidden="true"
+                />
+                <p className="font-medium">{successMessage}</p>
+              </div>
+              <div className="flex items-center gap-3">
+                <Link
+                  href={SMART_PARSE_PAGE_COPY.viewTransactionsHref}
+                  className="font-semibold underline underline-offset-2"
+                >
+                  {SMART_PARSE_PAGE_COPY.viewTransactionsLabel}
+                </Link>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={SMART_PARSE_PAGE_COPY.dismissMessage}
+                  onClick={() => setSuccessMessage(null)}
+                  className="h-6 w-6 text-on-success-container hover:bg-success/10"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </Button>
+              </div>
+            </div>
+          ) : null}
+
+          {/* 2-Column Split: Input Panel + HITL Review Form */}
+          <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
+            <ParseInputPanel
+              key={fileResetTick}
+              mode={mode}
+              onModeChange={setMode}
+              rawText={rawText}
+              onRawTextChange={setRawText}
+              selectedFile={selectedFile}
+              onFileSelect={setSelectedFile}
+              extracting={extracting}
+              onExtract={() => void handleExtract()}
+            />
+
+            <ParsedReviewForm
+              key={draft ? `draft-${draftVersion}` : "empty"}
+              draft={draft}
+              extracting={extracting}
+              savingMode={savingMode}
+              submitError={submitError}
+              onSave={handleSave}
+              onDiscard={handleDiscard}
+            />
+          </div>
+
+          {/* Pending AI Review Queue */}
+          <NeedsReviewList
+            items={pendingItems}
+            loading={loadingPending}
+            verifyingId={verifyingId}
+            onVerify={(item) => void handleVerify(item)}
           />
-
-          <ParsedReviewForm
-            key={draft ? `draft-${draftVersion}` : "empty"}
-            draft={draft}
-            extracting={extracting}
-            savingMode={savingMode}
-            submitError={submitError}
-            onSave={handleSave}
-            onDiscard={handleDiscard}
-          />
-        </div>
-
-        {/* Pending AI Review Queue */}
-        <NeedsReviewList
-          items={pendingItems}
-          loading={loadingPending}
-          verifyingId={verifyingId}
-          onVerify={(item) => void handleVerify(item)}
-        />
-      </main>
+        </main>
+      </div>
     </>
   );
 }

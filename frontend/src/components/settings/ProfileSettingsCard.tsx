@@ -1,12 +1,14 @@
 "use client";
 
-import { Camera, ImageUp, Loader2, Trash2 } from "lucide-react";
+import { Camera, ImageUp, Loader2, LogOut, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
+import { Button } from "@/components/ui/Button";
 import { ErrorAlert } from "@/components/ui/ErrorAlert";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { API_ERRORS } from "@/lib/constants/api";
+import { AUTH_ACTIONS } from "@/lib/constants/auth";
 import { NumberValues } from "@/lib/constants/numbers";
 import { PROFILE_CARD_COPY } from "@/lib/constants/settings";
 import { removeAvatar, uploadAvatar } from "@/lib/services/settings";
@@ -30,7 +32,7 @@ function getInitials(name: string): string {
 }
 
 export function ProfileSettingsCard() {
-  const { user, loading, updateUser } = useAuth();
+  const { user, loading, updateUser, logout } = useAuth();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -237,7 +239,7 @@ export function ProfileSettingsCard() {
               ) : null}
             </div>
 
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="truncate text-base font-semibold text-on-surface">
                 {user.name}
               </p>
@@ -245,6 +247,16 @@ export function ProfileSettingsCard() {
                 {user.email}
               </p>
             </div>
+
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={logout}
+              className="shrink-0 text-danger hover:bg-danger-container hover:text-on-danger-container"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              <span>{AUTH_ACTIONS.signOut}</span>
+            </Button>
           </div>
         ) : (
           <p className="text-sm text-on-surface-subtle">

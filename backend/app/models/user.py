@@ -14,6 +14,7 @@ class User(SQLModel, table=True):
     full_name: str = Field(max_length=120)
     hashed_password: str
     avatar_url: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
+    is_verified: bool = Field(default=False)
     default_currency: str = Field(default="INR", max_length=3)
     monthly_budget: Decimal | None = Field(default=None, max_digits=12, decimal_places=2)
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
