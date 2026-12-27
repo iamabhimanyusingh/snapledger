@@ -13,6 +13,10 @@ class Settings(BaseSettings):
     JWT_SECRET_KEY: str = DEFAULT_JWT_SECRET_KEY
     JWT_ALGORITHM: str = "HS256"
     JWT_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
+    BREVO_API_KEY: str | None = None
+    BREVO_SENDER_EMAIL: str | None = None
+    BREVO_SENDER_NAME: str = "SnapLedger"
+    BREVO_OTP_TEMPLATE_ID: int | str | None = None
 
     @model_validator(mode="after")
     def validate_production_secrets(self) -> "Settings":

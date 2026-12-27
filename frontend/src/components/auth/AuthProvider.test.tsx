@@ -2,12 +2,18 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import { AuthProvider, useAuth } from "@/components/auth/AuthProvider";
 import { AUTH_CONFIG } from "@/lib/constants/auth";
-import { getCurrentUser, loginUser, registerUser } from "@/lib/services/auth";
+import {
+  getCurrentUser,
+  loginUser,
+  registerUser,
+  verifyOtpCode,
+} from "@/lib/services/auth";
 
 jest.mock("@/lib/services/auth", () => ({
   getCurrentUser: jest.fn(),
   loginUser: jest.fn(),
   registerUser: jest.fn(),
+  verifyOtpCode: jest.fn(),
 }));
 
 const mockedGetCurrentUser = getCurrentUser as jest.MockedFunction<
@@ -17,12 +23,16 @@ const mockedLoginUser = loginUser as jest.MockedFunction<typeof loginUser>;
 const mockedRegisterUser = registerUser as jest.MockedFunction<
   typeof registerUser
 >;
+const mockedVerifyOtpCode = verifyOtpCode as jest.MockedFunction<
+  typeof verifyOtpCode
+>;
 
 const mockUser = {
   id: "11111111-1111-4111-8111-111111111111",
   name: "John Doe",
   email: "john@example.com",
   avatar_url: null,
+  is_verified: true,
   created_at: "2026-12-01T00:00:00Z",
 };
 
@@ -95,14 +105,16 @@ describe("AuthProvider", () => {
     expect(window.localStorage.getItem(AUTH_CONFIG.tokenStorageKey)).toBeNull();
   });
 
-  it("supports login and register flows without stored token", async () => {
-    mockedLoginUser.mockResolvedValueOnce({
-      access_token: "login-tok",
-      token_type: "bearer",
-      user: mockUser,
-    });
-    mockedRegisterUser.mockResolvedValueOnce({
-      access_token: "reg-tok",
+  it("supports login and register OTP initiation without storing token yet", async () => {
+    const otpInitiation = {
+      message: "Verification code sent.",
+      email: "john@example.com",
+      requires_verification: true,
+    };
+    mockedLoginUser.mockResolvedValueOnce(otpInitiation);
+    mockedRegisterUser.mockResolvedValueOnce(otpInitiation);
+    mockedVerifyOtpCode.mockResolvedValueOnce({
+      access_token: "otp-tok",
       token_type: "bearer",
       user: { ...mockUser, name: "Jane Doe" },
     });
@@ -119,15 +131,13 @@ describe("AuthProvider", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Login" }));
     await waitFor(() => {
-      expect(screen.getByTestId("user-name")).toHaveTextContent("John Doe");
+      expect(mockedLoginUser).toHaveBeenCalledTimes(1);
     });
-    expect(window.localStorage.getItem(AUTH_CONFIG.tokenStorageKey)).toBe(
-      "login-tok",
-    );
+    expect(window.localStorage.getItem(AUTH_CONFIG.tokenStorageKey)).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Register" }));
     await waitFor(() => {
-      expect(screen.getByTestId("user-name")).toHaveTextContent("Jane Doe");
+      expect(mockedRegisterUser).toHaveBeenCalledTimes(1);
     });
   });
 

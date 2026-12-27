@@ -2,6 +2,7 @@
 
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -11,10 +12,11 @@ import { ErrorAlert } from "@/components/ui/ErrorAlert";
 import { Input } from "@/components/ui/Input";
 import { API_ERRORS } from "@/lib/constants/api";
 import { AUTH_CONFIG, LOGIN_COPY } from "@/lib/constants/auth";
-import { loginSchema } from "@/lib/schemas/auth";
 import { NumberValues } from "@/lib/constants/numbers";
+import { loginSchema } from "@/lib/schemas/auth";
 
 export default function LoginPage() {
+  const router = useRouter();
   const { login } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -43,7 +45,10 @@ export default function LoginPage() {
 
     setSubmitting(true);
     try {
-      await login(parsed.data);
+      const response = await login(parsed.data);
+      router.push(
+        `${AUTH_CONFIG.verifyEmailRoute}?email=${encodeURIComponent(response.email)}`,
+      );
     } catch (err) {
       setSubmitError(
         err instanceof Error ? err.message : API_ERRORS.loginFailed,

@@ -36,7 +36,30 @@ export const userReadSchema = z.object({
   name: z.string().min(NumberValues.one),
   email: z.string().email(),
   avatar_url: z.string().nullable().optional(),
+  is_verified: z.boolean().default(true),
   created_at: z.string(),
+});
+
+export const registerResponseSchema = z.object({
+  message: z.string().min(NumberValues.one),
+  email: z.string().email(),
+  requires_verification: z.boolean().default(true),
+});
+
+export const verifyOtpSchema = z.object({
+  email: z.string().trim().email(AUTH_VALIDATION_MESSAGES.emailInvalid),
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, AUTH_VALIDATION_MESSAGES.otpCodeInvalid),
+});
+
+export const resendOtpSchema = z.object({
+  email: z.string().trim().email(AUTH_VALIDATION_MESSAGES.emailInvalid),
+});
+
+export const messageResponseSchema = z.object({
+  message: z.string().min(NumberValues.one),
 });
 
 export const tokenResponseSchema = z.object({
@@ -47,5 +70,9 @@ export const tokenResponseSchema = z.object({
 
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
+export type VerifyOtpInput = z.infer<typeof verifyOtpSchema>;
+export type ResendOtpInput = z.infer<typeof resendOtpSchema>;
 export type UserRead = z.infer<typeof userReadSchema>;
+export type RegisterResponse = z.infer<typeof registerResponseSchema>;
+export type MessageResponse = z.infer<typeof messageResponseSchema>;
 export type TokenResponse = z.infer<typeof tokenResponseSchema>;

@@ -12,19 +12,31 @@ import {
 } from "react";
 
 import { AUTH_CONFIG } from "@/lib/constants/auth";
-import type { LoginInput, TokenResponse, UserRead } from "@/lib/schemas/auth";
-import { getCurrentUser, loginUser, registerUser } from "@/lib/services/auth";
+import type {
+  LoginInput,
+  RegisterResponse,
+  TokenResponse,
+  UserRead,
+  VerifyOtpInput,
+} from "@/lib/schemas/auth";
+import {
+  getCurrentUser,
+  loginUser,
+  registerUser,
+  verifyOtpCode,
+} from "@/lib/services/auth";
 
 interface AuthContextValue {
   user: UserRead | null;
   token: string | null;
   loading: boolean;
-  login: (payload: LoginInput) => Promise<void>;
+  login: (payload: LoginInput) => Promise<RegisterResponse>;
   register: (payload: {
     name: string;
     email: string;
     password: string;
-  }) => Promise<void>;
+  }) => Promise<RegisterResponse>;
+  verifyOtp: (payload: VerifyOtpInput) => Promise<void>;
   logout: () => void;
   updateUser: (patch: Partial<UserRead>) => void;
 }
@@ -118,17 +130,20 @@ export function AuthProvider({ children }: AuthProviderProps) {
     [router],
   );
 
-  const login = useCallback(
-    async (payload: LoginInput) => {
-      const session = await loginUser(payload);
-      applySession(session);
-    },
-    [applySession],
-  );
+  const login = useCallback(async (payload: LoginInput) => {
+    return loginUser(payload);
+  }, []);
 
   const register = useCallback(
     async (payload: { name: string; email: string; password: string }) => {
-      const session = await registerUser(payload);
+      return registerUser(payload);
+    },
+    [],
+  );
+
+  const verifyOtp = useCallback(
+    async (payload: VerifyOtpInput) => {
+      const session = await verifyOtpCode(payload);
       applySession(session);
     },
     [applySession],
@@ -146,8 +161,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ user, token, loading, login, register, logout, updateUser }),
-    [user, token, loading, login, register, logout, updateUser],
+    () => ({
+      user,
+      token,
+      loading,
+      login,
+      register,
+      verifyOtp,
+      logout,
+      updateUser,
+    }),
+    [user, token, loading, login, register, verifyOtp, logout, updateUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

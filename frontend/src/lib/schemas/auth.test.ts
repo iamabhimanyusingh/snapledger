@@ -1,8 +1,11 @@
 import {
   loginSchema,
+  registerResponseSchema,
   registerSchema,
+  resendOtpSchema,
   tokenResponseSchema,
   userReadSchema,
+  verifyOtpSchema,
 } from "@/lib/schemas/auth";
 
 const validUuid = "11111111-1111-4111-8111-111111111111";
@@ -70,6 +73,31 @@ describe("auth schemas", () => {
         access_token: "abc.def.ghi",
         token_type: "bearer",
         user,
+      }).success,
+    ).toBe(true);
+  });
+
+  it("validates OTP verification and register response schemas", () => {
+    expect(
+      verifyOtpSchema.safeParse({ email: "john@example.com", code: "123456" })
+        .success,
+    ).toBe(true);
+    expect(
+      verifyOtpSchema.safeParse({ email: "john@example.com", code: "12ab56" })
+        .success,
+    ).toBe(false);
+    expect(
+      verifyOtpSchema.safeParse({ email: "john@example.com", code: "123" })
+        .success,
+    ).toBe(false);
+    expect(
+      resendOtpSchema.safeParse({ email: "john@example.com" }).success,
+    ).toBe(true);
+    expect(
+      registerResponseSchema.safeParse({
+        message: "Code sent",
+        email: "john@example.com",
+        requires_verification: true,
       }).success,
     ).toBe(true);
   });

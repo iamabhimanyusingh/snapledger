@@ -3,7 +3,6 @@
 import {
   FileText,
   LayoutDashboard,
-  LogOut,
   ReceiptText,
   Settings,
   Sparkles,
@@ -16,14 +15,9 @@ import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { API_CONFIG } from "@/lib/constants/api";
-import {
-  AUTH_ACTIONS,
-  AUTH_CONFIG,
-  PUBLIC_AUTH_ROUTES,
-} from "@/lib/constants/auth";
+import { AUTH_CONFIG, PUBLIC_AUTH_ROUTES } from "@/lib/constants/auth";
 import {
   AUTH_PROMPT_LABELS,
   BRAND_CONFIG,
@@ -70,7 +64,7 @@ export interface AppShellProps {
 
 export function AppShell({ children }: AppShellProps) {
   const pathname = usePathname();
-  const { user, loading: authLoading, logout } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [pendingReviewCount, setPendingReviewCount] = useState(
     NumberValues.zero,
   );
@@ -124,9 +118,9 @@ export function AppShell({ children }: AppShellProps) {
   }
 
   return (
-    <div className="flex min-h-screen flex-col lg:flex-row bg-canvas text-on-surface">
+    <div className="flex min-h-screen flex-col lg:h-screen lg:overflow-hidden lg:flex-row bg-canvas text-on-surface">
       {/* Desktop persistent sidebar (240px) */}
-      <aside className="hidden lg:flex lg:w-[240px] lg:shrink-0 lg:flex-col lg:justify-between border-r border-border bg-surface">
+      <aside className="hidden lg:flex lg:h-screen lg:w-[240px] lg:shrink-0 lg:flex-col lg:justify-between lg:overflow-y-auto border-r border-border bg-surface">
         <div>
           {/* Brand Header */}
           <div className="flex h-16 items-center gap-2.5 border-b border-border-subtle px-5">
@@ -210,15 +204,6 @@ export function AppShell({ children }: AppShellProps) {
                   {user.email}
                 </p>
               </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={AUTH_ACTIONS.signOut}
-                title={AUTH_ACTIONS.signOut}
-                onClick={logout}
-              >
-                <LogOut className="h-4 w-4" aria-hidden="true" />
-              </Button>
             </div>
           ) : (
             <Link
@@ -242,7 +227,7 @@ export function AppShell({ children }: AppShellProps) {
       </aside>
 
       {/* Main Workspace */}
-      <div className="flex min-w-0 flex-1 flex-col pb-16 lg:pb-0">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col pb-16 lg:overflow-hidden lg:pb-0">
         {children}
       </div>
 

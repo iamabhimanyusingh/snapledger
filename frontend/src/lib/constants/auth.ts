@@ -2,12 +2,14 @@ export const AUTH_CONFIG = {
   tokenStorageKey: "snapledger_token",
   loginRoute: "/login",
   registerRoute: "/register",
+  verifyEmailRoute: "/verify-email",
   homeRoute: "/",
 } as const;
 
 export const PUBLIC_AUTH_ROUTES: readonly string[] = [
   AUTH_CONFIG.loginRoute,
   AUTH_CONFIG.registerRoute,
+  AUTH_CONFIG.verifyEmailRoute,
 ];
 
 export const AUTH_BRAND_PANEL_COPY = {
@@ -79,6 +81,26 @@ export const AUTH_VALIDATION_MESSAGES = {
   passwordRequired: "Password is required.",
   passwordMinLength: "Password must be at least 8 characters.",
   passwordsMismatch: "Passwords do not match.",
+  otpCodeInvalid: "Please enter a valid 6-digit numeric code.",
+} as const;
+
+export const VERIFY_EMAIL_COPY = {
+  title: "Verify your email",
+  subtitlePrefix: "Enter the 6-digit verification code sent to",
+  subtitleFallback:
+    "Enter your email address and the 6-digit verification code.",
+  emailLabel: "Email",
+  emailPlaceholder: "you@domain.com",
+  codeLabel: "6-digit verification code",
+  codePlaceholder: "123456",
+  verifyButton: "Verify Email",
+  verifying: "Verifying...",
+  resendButton: "Resend code",
+  resending: "Sending...",
+  resendCooldownPrefix: "Resend code in",
+  resendSuccess: "A new verification code has been sent to your email.",
+  unverifiedPrompt: "Verify your email →",
+  resendCooldownSeconds: 60,
 } as const;
 
 export const AUTH_ACTIONS = {

@@ -205,85 +205,87 @@ export default function SettingsPage() {
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-[1040px] flex-1 flex-col gap-5 p-4 lg:p-6">
-        <div className="lg:hidden">
-          <h1 className="text-lg font-semibold tracking-tight text-on-surface">
-            {SETTINGS_PAGE_COPY.title}
-          </h1>
-          <p className="text-[13px] text-on-surface-subtle">
-            {SETTINGS_PAGE_COPY.mobileSubtitle}
-          </p>
-        </div>
-
-        {/* Horizontal Tab Bar */}
-        <nav
-          aria-label="Settings sections"
-          className="flex items-center gap-5 border-b border-border sm:gap-6"
-        >
-          {SETTINGS_TABS.map((tab) => {
-            const isActive = activeTab === tab.value;
-            return (
-              <button
-                key={tab.value}
-                type="button"
-                aria-current={isActive ? "page" : undefined}
-                onClick={() => setActiveTab(tab.value)}
-                className={cn(
-                  "border-b-2 pb-2.5 text-sm font-medium transition-colors duration-150 cursor-pointer sm:pb-3",
-                  isActive
-                    ? "border-primary text-primary-text"
-                    : "border-transparent text-on-surface-muted hover:text-on-surface",
-                )}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </nav>
-
-        {error ? (
-          <ErrorAlert
-            message={error}
-            dismissLabel={SETTINGS_PAGE_COPY.dismissMessage}
-            onDismiss={() => setError(null)}
-          />
-        ) : null}
-
-        {activeTab === "categories" ? (
-          <CategoriesCard
-            items={categories}
-            loading={loading}
-            deletingId={deletingId}
-            onAdd={openCreateDrawer}
-            onEdit={openEditDrawer}
-            onDelete={(category) => void handleDeleteCategory(category)}
-          />
-        ) : null}
-
-        {activeTab === "budget" ? (
-          <MonthlyBudgetCard
-            key={
-              settings
-                ? `${settings.default_currency}-${settings.monthly_budget ?? ""}`
-                : "loading"
-            }
-            settings={settings}
-            loading={loading}
-            onSave={handleSaveSettings}
-          />
-        ) : null}
-
-        {activeTab === "profile" ? (
-          <div className="flex flex-col gap-5">
-            <ProfileSettingsCard />
-            <PreferencesCard
-              settings={settings}
-              onSaveSettings={handleSaveSettings}
-            />
-            <DataExportCard />
+      <div className="min-h-0 flex-1 lg:overflow-y-auto">
+        <main className="mx-auto flex w-full max-w-[1040px] flex-1 flex-col gap-5 p-4 lg:p-6">
+          <div className="lg:hidden">
+            <h1 className="text-lg font-semibold tracking-tight text-on-surface">
+              {SETTINGS_PAGE_COPY.title}
+            </h1>
+            <p className="text-[13px] text-on-surface-subtle">
+              {SETTINGS_PAGE_COPY.mobileSubtitle}
+            </p>
           </div>
-        ) : null}
-      </main>
+
+          {/* Horizontal Tab Bar */}
+          <nav
+            aria-label="Settings sections"
+            className="flex items-center gap-5 border-b border-border sm:gap-6"
+          >
+            {SETTINGS_TABS.map((tab) => {
+              const isActive = activeTab === tab.value;
+              return (
+                <button
+                  key={tab.value}
+                  type="button"
+                  aria-current={isActive ? "page" : undefined}
+                  onClick={() => setActiveTab(tab.value)}
+                  className={cn(
+                    "border-b-2 pb-2.5 text-sm font-medium transition-colors duration-150 cursor-pointer sm:pb-3",
+                    isActive
+                      ? "border-primary text-primary-text"
+                      : "border-transparent text-on-surface-muted hover:text-on-surface",
+                  )}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </nav>
+
+          {error ? (
+            <ErrorAlert
+              message={error}
+              dismissLabel={SETTINGS_PAGE_COPY.dismissMessage}
+              onDismiss={() => setError(null)}
+            />
+          ) : null}
+
+          {activeTab === "categories" ? (
+            <CategoriesCard
+              items={categories}
+              loading={loading}
+              deletingId={deletingId}
+              onAdd={openCreateDrawer}
+              onEdit={openEditDrawer}
+              onDelete={(category) => void handleDeleteCategory(category)}
+            />
+          ) : null}
+
+          {activeTab === "budget" ? (
+            <MonthlyBudgetCard
+              key={
+                settings
+                  ? `${settings.default_currency}-${settings.monthly_budget ?? ""}`
+                  : "loading"
+              }
+              settings={settings}
+              loading={loading}
+              onSave={handleSaveSettings}
+            />
+          ) : null}
+
+          {activeTab === "profile" ? (
+            <div className="flex flex-col gap-5">
+              <ProfileSettingsCard />
+              <PreferencesCard
+                settings={settings}
+                onSaveSettings={handleSaveSettings}
+              />
+              <DataExportCard />
+            </div>
+          ) : null}
+        </main>
+      </div>
 
       <CategoryDrawer
         open={drawerOpen}

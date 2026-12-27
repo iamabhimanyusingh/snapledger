@@ -311,56 +311,58 @@ export default function TransactionsPage() {
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-5 p-4 lg:p-6">
-        <div className="lg:hidden">
-          <h1 className="text-lg font-semibold tracking-tight text-on-surface">
-            {TRANSACTIONS_PAGE_COPY.title}
-          </h1>
-          <p className="text-[13px] text-on-surface-subtle">
-            {TRANSACTIONS_PAGE_COPY.mobileSubtitle}
-          </p>
-        </div>
+      <div className="min-h-0 flex-1 lg:overflow-y-auto">
+        <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-5 p-4 lg:p-6">
+          <div className="lg:hidden">
+            <h1 className="text-lg font-semibold tracking-tight text-on-surface">
+              {TRANSACTIONS_PAGE_COPY.title}
+            </h1>
+            <p className="text-[13px] text-on-surface-subtle">
+              {TRANSACTIONS_PAGE_COPY.mobileSubtitle}
+            </p>
+          </div>
 
-        {error ? (
-          <ErrorAlert
-            message={error}
-            dismissLabel={TRANSACTIONS_PAGE_COPY.dismissError}
-            onDismiss={() => setError(null)}
-          />
-        ) : null}
+          {error ? (
+            <ErrorAlert
+              message={error}
+              dismissLabel={TRANSACTIONS_PAGE_COPY.dismissError}
+              onDismiss={() => setError(null)}
+            />
+          ) : null}
 
-        <TransactionFilters
-          search={search}
-          onSearchChange={setSearch}
-          category={category}
-          onCategoryChange={handleCategoryChange}
-          typeFilter={typeFilter}
-          onTypeFilterChange={handleTypeFilterChange}
-          dateRange={dateRange}
-          onDateRangeChange={handleDateRangeChange}
-        />
+          <TransactionFilters
+            search={search}
+            onSearchChange={setSearch}
+            category={category}
+            onCategoryChange={handleCategoryChange}
+            typeFilter={typeFilter}
+            onTypeFilterChange={handleTypeFilterChange}
+            dateRange={dateRange}
+            onDateRangeChange={handleDateRangeChange}
+          />
 
-        <section
-          aria-label={TRANSACTIONS_PAGE_COPY.listAriaLabel}
-          className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm"
-        >
-          <TransactionTable
-            items={items}
-            loading={loading}
-            deletingId={deletingId}
-            onEdit={openEditDrawer}
-            onDelete={handleDelete}
-            onAddClick={openCreateDrawer}
-          />
-          <Pagination
-            total={total}
-            limit={API_CONFIG.defaultPageSize}
-            offset={offset}
-            onPageChange={setOffset}
-            disabled={loading}
-          />
-        </section>
-      </main>
+          <section
+            aria-label={TRANSACTIONS_PAGE_COPY.listAriaLabel}
+            className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm"
+          >
+            <TransactionTable
+              items={items}
+              loading={loading}
+              deletingId={deletingId}
+              onEdit={openEditDrawer}
+              onDelete={handleDelete}
+              onAddClick={openCreateDrawer}
+            />
+            <Pagination
+              total={total}
+              limit={API_CONFIG.defaultPageSize}
+              offset={offset}
+              onPageChange={setOffset}
+              disabled={loading}
+            />
+          </section>
+        </main>
+      </div>
 
       <TransactionDrawer
         open={drawerOpen}
