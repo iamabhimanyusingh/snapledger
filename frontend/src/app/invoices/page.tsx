@@ -327,67 +327,69 @@ export default function InvoicesPage() {
     <>
       <InvoiceHeader onCreateClick={openCreateDrawer} />
 
-      <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-5 p-4 lg:p-6">
-        <div className="lg:hidden">
-          <h1 className="text-lg font-semibold tracking-tight text-on-surface">
-            {INVOICES_PAGE_COPY.title}
-          </h1>
-          <p className="text-[13px] text-on-surface-subtle">
-            {INVOICES_PAGE_COPY.mobileSubtitle}
-          </p>
-        </div>
+      <div className="min-h-0 flex-1 lg:overflow-y-auto">
+        <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-5 p-4 lg:p-6">
+          <div className="lg:hidden">
+            <h1 className="text-lg font-semibold tracking-tight text-on-surface">
+              {INVOICES_PAGE_COPY.title}
+            </h1>
+            <p className="text-[13px] text-on-surface-subtle">
+              {INVOICES_PAGE_COPY.mobileSubtitle}
+            </p>
+          </div>
 
-        {error ? (
-          <ErrorAlert
-            message={error}
-            dismissLabel={INVOICES_PAGE_COPY.dismissError}
-            onDismiss={() => setError(null)}
+          {error ? (
+            <ErrorAlert
+              message={error}
+              dismissLabel={INVOICES_PAGE_COPY.dismissError}
+              onDismiss={() => setError(null)}
+            />
+          ) : null}
+
+          <InvoiceSummaryStrip items={items} />
+
+          <InvoiceTabs
+            search={search}
+            onSearchChange={setSearch}
+            statusFilter={statusFilter}
+            onStatusFilterChange={handleStatusFilterChange}
           />
-        ) : null}
 
-        <InvoiceSummaryStrip items={items} />
+          <section
+            aria-label={INVOICES_PAGE_COPY.listAriaLabel}
+            className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm"
+          >
+            <InvoiceTable
+              items={items}
+              selectedId={selectedInvoice?.id ?? null}
+              loading={loading}
+              busyId={busyId}
+              onSelect={(invoice) => setSelectedId(invoice.id)}
+              onDownloadPdf={openPrintableInvoice}
+              onEdit={openEditDrawer}
+              onDelete={handleDelete}
+              onCreateClick={openCreateDrawer}
+            />
+            <Pagination
+              total={total}
+              limit={API_CONFIG.invoicesPageSize}
+              offset={offset}
+              onPageChange={setOffset}
+              disabled={loading}
+            />
+          </section>
 
-        <InvoiceTabs
-          search={search}
-          onSearchChange={setSearch}
-          statusFilter={statusFilter}
-          onStatusFilterChange={handleStatusFilterChange}
-        />
-
-        <section
-          aria-label={INVOICES_PAGE_COPY.listAriaLabel}
-          className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm"
-        >
-          <InvoiceTable
-            items={items}
-            selectedId={selectedInvoice?.id ?? null}
-            loading={loading}
-            busyId={busyId}
-            onSelect={(invoice) => setSelectedId(invoice.id)}
-            onDownloadPdf={openPrintableInvoice}
-            onEdit={openEditDrawer}
-            onDelete={handleDelete}
-            onCreateClick={openCreateDrawer}
-          />
-          <Pagination
-            total={total}
-            limit={API_CONFIG.invoicesPageSize}
-            offset={offset}
-            onPageChange={setOffset}
-            disabled={loading}
-          />
-        </section>
-
-        {selectedInvoice ? (
-          <InvoiceDetailPreview
-            invoice={selectedInvoice}
-            busy={busyId === selectedInvoice.id}
-            onMarkSent={handleMarkSent}
-            onMarkPaid={handleMarkPaid}
-            onDownloadPdf={openPrintableInvoice}
-          />
-        ) : null}
-      </main>
+          {selectedInvoice ? (
+            <InvoiceDetailPreview
+              invoice={selectedInvoice}
+              busy={busyId === selectedInvoice.id}
+              onMarkSent={handleMarkSent}
+              onMarkPaid={handleMarkPaid}
+              onDownloadPdf={openPrintableInvoice}
+            />
+          ) : null}
+        </main>
+      </div>
 
       <InvoiceDrawer
         open={drawerOpen}

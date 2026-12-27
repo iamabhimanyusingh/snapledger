@@ -1,6 +1,12 @@
 import { apiFetch } from "@/lib/api";
 import { API_ERRORS } from "@/lib/constants/api";
-import { getCurrentUser, loginUser, registerUser } from "@/lib/services/auth";
+import {
+  getCurrentUser,
+  loginUser,
+  registerUser,
+  resendOtpCode,
+  verifyOtpCode,
+} from "@/lib/services/auth";
 import {
   createInvoice,
   deleteInvoice,
@@ -38,6 +44,7 @@ const mockUser = {
   name: "John Doe",
   email: "john@example.com",
   avatar_url: null,
+  is_verified: true,
   created_at: "2026-12-01T00:00:00Z",
 };
 
@@ -95,19 +102,34 @@ describe("auth service", () => {
       token_type: "bearer",
       user: mockUser,
     };
-    mockedApiFetch.mockResolvedValueOnce(tokenPayload);
+    const registerPayload = {
+      message: "Verification code sent.",
+      email: "john@example.com",
+      requires_verification: true,
+    };
+    mockedApiFetch.mockResolvedValueOnce(registerPayload);
     expect(
       await loginUser({ email: "john@example.com", password: "pw" }),
-    ).toEqual(tokenPayload);
+    ).toEqual(registerPayload);
 
-    mockedApiFetch.mockResolvedValueOnce(tokenPayload);
+    mockedApiFetch.mockResolvedValueOnce(registerPayload);
     expect(
       await registerUser({
         name: "John Doe",
         email: "john@example.com",
         password: "password123",
       }),
+    ).toEqual(registerPayload);
+
+    mockedApiFetch.mockResolvedValueOnce(tokenPayload);
+    expect(
+      await verifyOtpCode({ email: "john@example.com", code: "123456" }),
     ).toEqual(tokenPayload);
+
+    mockedApiFetch.mockResolvedValueOnce({ message: "Sent" });
+    expect(await resendOtpCode("john@example.com")).toEqual({
+      message: "Sent",
+    });
 
     mockedApiFetch.mockResolvedValueOnce(mockUser);
     expect(await getCurrentUser()).toEqual(mockUser);

@@ -12,13 +12,18 @@ const mockedUseAuth = useAuth as jest.MockedFunction<typeof useAuth>;
 
 describe("RegisterPage", () => {
   it("validates inputs and calls register on matching passwords", async () => {
-    const register = jest.fn().mockResolvedValue(undefined);
+    const register = jest.fn().mockResolvedValue({
+      message: "Verification code sent.",
+      email: "john@example.com",
+      requires_verification: true,
+    });
     mockedUseAuth.mockReturnValue({
       user: null,
       token: null,
       loading: false,
       login: jest.fn(),
       register,
+      verifyOtp: jest.fn(),
       logout: jest.fn(),
       updateUser: jest.fn(),
     });

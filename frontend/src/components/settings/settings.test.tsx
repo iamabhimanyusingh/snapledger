@@ -58,21 +58,24 @@ const mockSettings = {
 };
 
 describe("Settings components", () => {
-  it("renders ProfileSettingsCard and calls removeAvatar from menu", async () => {
+  it("renders ProfileSettingsCard, handles removeAvatar, and signs out", async () => {
     const updateUser = jest.fn();
+    const logout = jest.fn();
     mockedUseAuth.mockReturnValue({
       user: {
         id: uuid,
         name: "John Doe",
         email: "john@example.com",
         avatar_url: "data:image/png;base64,old",
+        is_verified: true,
         created_at: "2026-12-01T00:00:00Z",
       },
       token: "tok",
       loading: false,
       login: jest.fn(),
       register: jest.fn(),
-      logout: jest.fn(),
+      verifyOtp: jest.fn(),
+      logout,
       updateUser,
     });
     mockedRemoveAvatar.mockResolvedValueOnce({
@@ -94,6 +97,9 @@ describe("Settings components", () => {
       expect(mockedRemoveAvatar).toHaveBeenCalledTimes(1);
     });
     expect(updateUser).toHaveBeenCalledWith({ avatar_url: null });
+
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(logout).toHaveBeenCalledTimes(1);
   });
 
   it("renders CategoriesCard and triggers add, edit, and delete", () => {

@@ -10,6 +10,8 @@ export const API_CONFIG = {
 
 export const API_ENDPOINTS = {
   authRegister: "/api/v1/auth/register",
+  authVerifyOtp: "/api/v1/auth/verify-otp",
+  authResendOtp: "/api/v1/auth/resend-otp",
   authLogin: "/api/v1/auth/login",
   authMe: "/api/v1/auth/me",
   transactions: "/api/v1/transactions/",
@@ -50,4 +52,6 @@ export const API_ERRORS = {
   exportInvoicesFailed: "Failed to export invoices CSV.",
   loginFailed: "Invalid email or password.",
   registerFailed: "Failed to create account.",
+  verifyOtpFailed: "Failed to verify code. Please try again.",
+  resendOtpFailed: "Failed to resend verification code.",
 } as const;

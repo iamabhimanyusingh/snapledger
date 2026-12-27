@@ -1,9 +1,8 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { AppShell } from "@/components/layout/AppShell";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
-import { AUTH_ACTIONS } from "@/lib/constants/auth";
 import { listTransactions } from "@/lib/services/transactions";
 
 jest.mock("@/components/auth/AuthProvider", () => ({
@@ -28,12 +27,14 @@ describe("AppShell", () => {
         name: "John Doe",
         email: "john@example.com",
         avatar_url: null,
+        is_verified: true,
         created_at: "2026-12-01T00:00:00Z",
       },
       token: "tok",
       loading: false,
       login: jest.fn(),
       register: jest.fn(),
+      verifyOtp: jest.fn(),
       logout,
       updateUser: jest.fn(),
     });
@@ -72,8 +73,9 @@ describe("AppShell", () => {
       expect(screen.getByText("1")).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: AUTH_ACTIONS.signOut }));
-    expect(logout).toHaveBeenCalledTimes(1);
+    expect(
+      screen.queryByRole("button", { name: "Sign out" }),
+    ).not.toBeInTheDocument();
   });
 
   it("renders guest sign-in prompt when unauthenticated", () => {
@@ -83,6 +85,7 @@ describe("AppShell", () => {
       loading: false,
       login: jest.fn(),
       register: jest.fn(),
+      verifyOtp: jest.fn(),
       logout: jest.fn(),
       updateUser: jest.fn(),
     });
