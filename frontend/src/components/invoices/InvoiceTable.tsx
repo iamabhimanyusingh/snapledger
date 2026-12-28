@@ -1,4 +1,12 @@
-import { Download, Eye, FileText, Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  Download,
+  Eye,
+  FileText,
+  Mail,
+  Pencil,
+  Plus,
+  Trash2,
+} from "lucide-react";
 
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -26,6 +34,7 @@ export interface InvoiceTableProps {
   loading: boolean;
   busyId: string | null;
   onSelect: (invoice: InvoiceRead) => void;
+  onSend: (invoice: InvoiceRead) => void;
   onDownloadPdf: (invoice: InvoiceRead) => void;
   onEdit: (invoice: InvoiceRead) => void;
   onDelete: (invoice: InvoiceRead) => void;
@@ -129,6 +138,7 @@ export function InvoiceTable({
   loading,
   busyId,
   onSelect,
+  onSend,
   onDownloadPdf,
   onEdit,
   onDelete,
@@ -278,6 +288,16 @@ export function InvoiceTable({
                         )}
                       >
                         <Eye className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        disabled={isBusy}
+                        aria-label={`${INVOICE_ACTION_LABELS.sendAriaPrefix} ${invoice.invoice_number}`}
+                        title={INVOICE_ACTION_LABELS.sendToClient}
+                        onClick={() => onSend(invoice)}
+                      >
+                        <Mail className="h-4 w-4" aria-hidden="true" />
                       </Button>
                       <Button
                         variant="ghost"

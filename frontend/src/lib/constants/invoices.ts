@@ -93,6 +93,8 @@ export const INVOICE_TABLE_HEADERS = {
 
 export const INVOICE_ACTION_LABELS = {
   viewAriaPrefix: "View invoice",
+  sendAriaPrefix: "Send invoice",
+  sendToClient: "Send to Client",
   downloadAriaPrefix: "Download PDF for",
   markPaid: "Mark Paid",
   alreadyPaid: "Paid",
@@ -105,6 +107,7 @@ export const INVOICE_ACTION_LABELS = {
 export const INVOICE_PREVIEW_COPY = {
   sectionAriaLabel: "Selected Invoice Detail Preview",
   title: "Invoice Detail Preview",
+  sendToClient: "Send to Client",
   markAsSent: "Mark as Sent",
   markAsPaid: "Mark as Paid",
   downloadPdf: "Download PDF",
@@ -134,6 +137,22 @@ export const INVOICE_DELETE_CONFIRM_COPY = {
   messageSuffix: "? This action cannot be undone.",
 } as const;
 
+export const INVOICE_SEND_DIALOG_COPY = {
+  title: "Send Invoice to Client",
+  subtitle: "Email this invoice summary and link directly to your client.",
+  emailLabel: "Recipient Email",
+  emailPlaceholder: "billing@company.com",
+  messageLabel: "Custom Note (optional)",
+  messagePlaceholder: "Add a short note or payment instructions...",
+  cancel: "Cancel",
+  submit: "Send Email",
+  sending: "Sending...",
+  closeAriaLabel: "Close send invoice dialog",
+  invoiceNumberLabel: "Invoice",
+  amountLabel: "Amount",
+  dueDateLabel: "Due Date",
+} as const;
+
 export const INVOICE_DRAWER_COPY = {
   createTitle: "New Invoice",
   createSubtitle: "Create a client invoice and set a due date",
@@ -149,7 +168,7 @@ export const INVOICE_DRAWER_COPY = {
 export const INVOICE_FORM_FIELDS = {
   invoiceNumber: {
     label: "Invoice #",
-    placeholder: "e.g. LF-2026-016",
+    placeholder: "e.g. INV-2026-0042",
   },
   clientName: {
     label: "Client Name",
@@ -210,6 +229,7 @@ export const INVOICE_FORM_FIELDS = {
 export const INVOICE_VALIDATION_MESSAGES = {
   userIdInvalid: "Please enter a valid User UUID.",
   invoiceNumberRequired: "Invoice number is required.",
+  invoiceNumberPattern: "Invoice number must follow the format INV-YYYY-0001.",
   invoiceNumberMaxLength: "Invoice number must be 50 characters or fewer.",
   clientNameRequired: "Client name is required.",
   clientNameMaxLength: "Client name must be 150 characters or fewer.",

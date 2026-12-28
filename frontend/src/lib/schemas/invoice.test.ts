@@ -8,7 +8,7 @@ import {
 const validUuid = "11111111-1111-4111-8111-111111111111";
 
 const validInvoice = {
-  invoice_number: "INV-2026-001",
+  invoice_number: "INV-2026-0001",
   client_name: "FinStack Technologies",
   client_email: "billing@finstack.example",
   amount: "75000.00",
@@ -30,6 +30,12 @@ describe("invoice schemas", () => {
   });
 
   it("rejects due_date earlier than issue_date", () => {
+    expect(
+      invoiceCreateSchema.safeParse({
+        ...validInvoice,
+        invoice_number: "BAD-123",
+      }).success,
+    ).toBe(false);
     expect(
       invoiceCreateSchema.safeParse({
         ...validInvoice,

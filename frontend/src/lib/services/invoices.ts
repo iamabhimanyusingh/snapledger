@@ -3,9 +3,12 @@ import { API_CONFIG, API_ENDPOINTS, API_ERRORS } from "@/lib/constants/api";
 import {
   invoiceListResponseSchema,
   invoiceReadSchema,
+  invoiceSendResponseSchema,
   type InvoiceCreate,
   type InvoiceListResponse,
   type InvoiceRead,
+  type InvoiceSendRequest,
+  type InvoiceSendResponse,
   type InvoiceStatus,
   type InvoiceUpdate,
 } from "@/lib/schemas/invoice";
@@ -79,4 +82,23 @@ export async function deleteInvoice(id: string): Promise<void> {
   await apiFetch<void>(API_ENDPOINTS.invoiceById(id), {
     method: "DELETE",
   });
+}
+
+export async function sendInvoiceEmail(
+  id: string,
+  payload: InvoiceSendRequest,
+): Promise<InvoiceSendResponse> {
+  const data = await apiFetch<unknown>(API_ENDPOINTS.invoiceSendById(id), {
+    method: "POST",
+    body: {
+      to_email: payload.to_email,
+      message: payload.message?.trim() ? payload.message.trim() : undefined,
+    },
+  });
+
+  const parsed = invoiceSendResponseSchema.safeParse(data);
+  if (!parsed.success) {
+    throw new Error(API_ERRORS.invalidResponse);
+  }
+  return parsed.data;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { CheckCircle2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import {
@@ -11,6 +12,8 @@ import { InvoiceHeader } from "@/components/invoices/InvoiceHeader";
 import { InvoiceSummaryStrip } from "@/components/invoices/InvoiceSummaryStrip";
 import { InvoiceTable } from "@/components/invoices/InvoiceTable";
 import { InvoiceTabs } from "@/components/invoices/InvoiceTabs";
+import { SendInvoiceDialog } from "@/components/invoices/SendInvoiceDialog";
+import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ErrorAlert } from "@/components/ui/ErrorAlert";
 import { Pagination } from "@/components/ui/Pagination";
@@ -23,6 +26,7 @@ import {
 import type {
   InvoiceCreate,
   InvoiceRead,
+  InvoiceSendRequest,
   InvoiceUpdate,
 } from "@/lib/schemas/invoice";
 import {
@@ -30,6 +34,7 @@ import {
   deleteInvoice,
   listInvoices,
   markInvoicePaid,
+  sendInvoiceEmail,
   updateInvoice,
 } from "@/lib/services/invoices";
 import { formatCurrencyWhole, formatFullDate } from "@/lib/utils/format";
@@ -124,6 +129,10 @@ export default function InvoicesPage() {
   );
   const [drawerError, setDrawerError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<InvoiceRead | null>(null);
+  const [sendingInvoice, setSendingInvoice] = useState<InvoiceRead | null>(
+    null,
+  );
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const selectedInvoice = useMemo(() => {
@@ -333,6 +342,21 @@ export default function InvoicesPage() {
     }
   };
 
+  const handleSendEmail = async (
+    invoiceId: string,
+    payload: InvoiceSendRequest,
+  ) => {
+    setError(null);
+    setSuccessMessage(null);
+    const response = await sendInvoiceEmail(invoiceId, payload);
+    setItems((previousItems) =>
+      previousItems.map((item) =>
+        item.id === response.invoice.id ? response.invoice : item,
+      ),
+    );
+    setSuccessMessage(response.message);
+  };
+
   return (
     <>
       <InvoiceHeader onCreateClick={openCreateDrawer} />
@@ -356,6 +380,30 @@ export default function InvoicesPage() {
             />
           ) : null}
 
+          {successMessage ? (
+            <div
+              role="status"
+              className="flex items-center justify-between gap-3 rounded-xl border border-success/20 bg-success-container px-4 py-3 text-sm font-medium text-on-success-container"
+            >
+              <span className="flex items-center gap-2">
+                <CheckCircle2
+                  className="h-4 w-4 shrink-0 text-success"
+                  aria-hidden="true"
+                />
+                <span>{successMessage}</span>
+              </span>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={INVOICES_PAGE_COPY.dismissError}
+                onClick={() => setSuccessMessage(null)}
+                className="h-6 w-6 text-on-success-container hover:bg-success/10"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </Button>
+            </div>
+          ) : null}
+
           <InvoiceSummaryStrip items={items} />
 
           <InvoiceTabs
@@ -375,6 +423,7 @@ export default function InvoicesPage() {
               loading={loading}
               busyId={busyId}
               onSelect={(invoice) => setSelectedId(invoice.id)}
+              onSend={(invoice) => setSendingInvoice(invoice)}
               onDownloadPdf={openPrintableInvoice}
               onEdit={openEditDrawer}
               onDelete={handleDelete}
@@ -395,6 +444,7 @@ export default function InvoicesPage() {
               busy={busyId === selectedInvoice.id}
               onMarkSent={handleMarkSent}
               onMarkPaid={handleMarkPaid}
+              onSend={(invoice) => setSendingInvoice(invoice)}
               onDownloadPdf={openPrintableInvoice}
             />
           ) : null}
@@ -409,6 +459,13 @@ export default function InvoicesPage() {
         onClose={closeDrawer}
         onCreate={handleCreate}
         onUpdate={handleUpdate}
+      />
+
+      <SendInvoiceDialog
+        open={sendingInvoice !== null}
+        invoice={sendingInvoice}
+        onClose={() => setSendingInvoice(null)}
+        onSend={handleSendEmail}
       />
 
       <ConfirmDialog

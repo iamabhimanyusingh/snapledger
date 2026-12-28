@@ -65,7 +65,7 @@ const mockTx = {
 const mockInvoice = {
   id: uuid,
   user_id: uuid,
-  invoice_number: "INV-001",
+  invoice_number: "INV-2026-0001",
   client_name: "Acme",
   amount: 1000,
   tax_rate: 0,
@@ -182,7 +182,7 @@ describe("invoices service", () => {
     mockedApiFetch.mockResolvedValueOnce(mockInvoice);
     expect(
       await createInvoice({
-        invoice_number: "INV-001",
+        invoice_number: "INV-2026-0001",
         client_name: "Acme",
         amount: 1000,
         tax_rate: 0,

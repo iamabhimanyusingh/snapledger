@@ -1,10 +1,14 @@
+import re
 from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.models.invoice import InvoiceStatus
+
+EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+INVOICE_NUMBER_PATTERN = re.compile(r"^INV-\d{4}-\d{4}$")
 
 
 class InvoiceLineItem(BaseModel):
@@ -30,7 +34,13 @@ class InvoiceBase(BaseModel):
 
 
 class InvoiceCreate(InvoiceBase):
-    pass
+    @field_validator("invoice_number")
+    @classmethod
+    def validate_invoice_number(cls, value: str) -> str:
+        normalized = value.strip().upper()
+        if not INVOICE_NUMBER_PATTERN.match(normalized):
+            raise ValueError("Invoice number must follow the format INV-YYYY-0001.")
+        return normalized
 
 
 class InvoiceUpdate(BaseModel):
@@ -48,10 +58,21 @@ class InvoiceUpdate(BaseModel):
     description: str | None = Field(default=None, max_length=1000)
     line_items: list[InvoiceLineItem] | None = None
 
+    @field_validator("invoice_number")
+    @classmethod
+    def validate_invoice_number(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        normalized = value.strip().upper()
+        if not INVOICE_NUMBER_PATTERN.match(normalized):
+            raise ValueError("Invoice number must follow the format INV-YYYY-0001.")
+        return normalized
+
 
 class InvoiceRead(InvoiceBase):
     id: UUID
     user_id: UUID
+    sent_at: datetime | None = None
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
@@ -60,3 +81,25 @@ class InvoiceRead(InvoiceBase):
 class InvoiceListResponse(BaseModel):
     items: list[InvoiceRead]
     total: int
+
+
+class InvoiceSendRequest(BaseModel):
+    to_email: str | None = Field(default=None, max_length=255)
+    message: str | None = Field(default=None, max_length=1000)
+
+    @field_validator("to_email")
+    @classmethod
+    def validate_email(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        normalized = value.strip()
+        if not normalized:
+            return None
+        if not EMAIL_PATTERN.match(normalized):
+            raise ValueError("Please enter a valid email address.")
+        return normalized
+
+
+class InvoiceSendResponse(BaseModel):
+    message: str
+    invoice: InvoiceRead

@@ -39,4 +39,5 @@ class Invoice(SQLModel, table=True):
         sa_column=Column(JSON, nullable=True),
     )
 
+    sent_at: datetime | None = Field(default=None)
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))

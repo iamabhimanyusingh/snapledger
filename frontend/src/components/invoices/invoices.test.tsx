@@ -127,6 +127,7 @@ describe("Invoice components", () => {
         loading={false}
         busyId={null}
         onSelect={onSelect}
+        onSend={jest.fn()}
         onDownloadPdf={onDownload}
         onEdit={onEdit}
         onDelete={onDelete}
@@ -143,6 +144,7 @@ describe("Invoice components", () => {
         loading={false}
         busyId={null}
         onSelect={onSelect}
+        onSend={jest.fn()}
         onDownloadPdf={onDownload}
         onEdit={onEdit}
         onDelete={onDelete}
@@ -167,6 +169,7 @@ describe("Invoice components", () => {
   it("renders InvoiceDetailPreview and triggers action buttons", () => {
     const onMarkSent = jest.fn();
     const onMarkPaid = jest.fn();
+    const onSend = jest.fn();
     const onDownload = jest.fn();
 
     render(
@@ -175,9 +178,12 @@ describe("Invoice components", () => {
         busy={false}
         onMarkSent={onMarkSent}
         onMarkPaid={onMarkPaid}
+        onSend={onSend}
         onDownloadPdf={onDownload}
       />,
     );
+    fireEvent.click(screen.getByRole("button", { name: /Send to Client/i }));
+    expect(onSend).toHaveBeenCalledWith(sampleInvoice);
     fireEvent.click(screen.getByRole("button", { name: /Mark as Sent/i }));
     expect(onMarkSent).toHaveBeenCalledWith(sampleInvoice);
     fireEvent.click(screen.getByRole("button", { name: /Mark as Paid/i }));
