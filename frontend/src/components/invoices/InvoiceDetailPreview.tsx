@@ -1,4 +1,4 @@
-import { CheckCircle2, Download, Send } from "lucide-react";
+import { CheckCircle2, Download, Mail, Send } from "lucide-react";
 
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -15,6 +15,7 @@ export interface InvoiceDetailPreviewProps {
   busy: boolean;
   onMarkSent: (invoice: InvoiceRead) => void;
   onMarkPaid: (invoice: InvoiceRead) => void;
+  onSend: (invoice: InvoiceRead) => void;
   onDownloadPdf: (invoice: InvoiceRead) => void;
 }
 
@@ -80,6 +81,7 @@ export function InvoiceDetailPreview({
   busy,
   onMarkSent,
   onMarkPaid,
+  onSend,
   onDownloadPdf,
 }: InvoiceDetailPreviewProps) {
   const statusMeta = INVOICE_STATUS_DISPLAY[invoice.status];
@@ -107,6 +109,15 @@ export function InvoiceDetailPreview({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={busy}
+            onClick={() => onSend(invoice)}
+          >
+            <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{INVOICE_PREVIEW_COPY.sendToClient}</span>
+          </Button>
           <Button
             variant="secondary"
             size="sm"

@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     BREVO_SENDER_EMAIL: str | None = None
     BREVO_SENDER_NAME: str = "SnapLedger"
     BREVO_OTP_TEMPLATE_ID: int | str | None = None
+    BREVO_INVOICE_TEMPLATE_ID: int | str | None = None
+    FRONTEND_URL: str = "http://localhost:3000"
 
     @model_validator(mode="after")
     def validate_production_secrets(self) -> "Settings":

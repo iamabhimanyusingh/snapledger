@@ -3,7 +3,7 @@ from uuid import uuid4
 from fastapi.testclient import TestClient
 
 
-def _sample_invoice(number: str = "INV-2026-001", **overrides) -> dict:
+def _sample_invoice(number: str = "INV-2026-0001", **overrides) -> dict:
     payload = {
         "invoice_number": number,
         "client_name": "FinStack Technologies",
@@ -34,7 +34,7 @@ def test_invoice_crud_and_duplicate_conflict(
     assert create_res.status_code == 201
     invoice = create_res.json()
     inv_id = invoice["id"]
-    assert invoice["invoice_number"] == "INV-2026-001"
+    assert invoice["invoice_number"] == "INV-2026-0001"
     assert len(invoice["line_items"]) == 1
 
     # Duplicate invoice number returns 409
@@ -68,12 +68,12 @@ def test_invoice_filters_and_user_isolation(
     inv1 = client.post(
         "/api/v1/invoices/",
         headers=auth_headers,
-        json=_sample_invoice("INV-101", status="sent", client_name="Kora Labs"),
+        json=_sample_invoice("INV-2026-0101", status="sent", client_name="Kora Labs"),
     ).json()
     client.post(
         "/api/v1/invoices/",
         headers=auth_headers,
-        json=_sample_invoice("INV-102", status="overdue", client_name="Acme Corp"),
+        json=_sample_invoice("INV-2026-0102", status="overdue", client_name="Acme Corp"),
     )
 
     by_status = client.get(
@@ -82,7 +82,7 @@ def test_invoice_filters_and_user_isolation(
         params={"status": "sent"},
     )
     assert by_status.json()["total"] == 1
-    assert by_status.json()["items"][0]["invoice_number"] == "INV-101"
+    assert by_status.json()["items"][0]["invoice_number"] == "INV-2026-0101"
 
     by_search = client.get(
         "/api/v1/invoices/",
@@ -90,7 +90,15 @@ def test_invoice_filters_and_user_isolation(
         params={"search": "acme"},
     )
     assert by_search.json()["total"] == 1
-    assert by_search.json()["items"][0]["invoice_number"] == "INV-102"
+    assert by_search.json()["items"][0]["invoice_number"] == "INV-2026-0102"
+
+    # Rejects invalid invoice number pattern
+    bad = client.post(
+        "/api/v1/invoices/",
+        headers=auth_headers,
+        json=_sample_invoice("ABC-123"),
+    )
+    assert bad.status_code == 422
 
     # Cross-user isolation & missing UUID
     assert client.get("/api/v1/invoices/", headers=other_auth_headers).json()["total"] == 0
